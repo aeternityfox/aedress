@@ -1,0 +1,4169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ædress · æternity vanity studio</title>
+<meta name="author" content="@aeternityfox">
+<meta name="description" content="Ædress — an offline æternity vanity address studio. Runs entirely in your browser: no network, no upload, no storage.">
+<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='32' x2='32' y2='0' gradientUnits='userSpaceOnUse'><stop offset='0' stop-color='%23FF2E63'/><stop offset='1' stop-color='%23FF7A45'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23g)'/><text x='16' y='23.4' font-family='Georgia,serif' font-weight='700' font-size='20' text-anchor='middle' fill='%23FFF'>%C3%86</text></svg>">
+<style>
+:root{
+  --bg:#06070A; --panel:#0C0E14;
+  --surface:rgba(255,255,255,.038);
+  --surface-2:rgba(255,255,255,.07);
+  --line:rgba(255,255,255,.085);
+  --line-2:rgba(255,255,255,.17);
+  --text:#EDF0F6; --muted:#949BAA; --dim:#5C6373;
+  --acc:#FF2E63; --acc2:#FF7A45;
+  --ok:#38D996; --warn:#FFC15E; --blue:#7AA8FF;
+  --r:18px;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;height:100vh;overflow:hidden;
+  display:flex;flex-direction:column;
+}
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(58rem 38rem at 10% -12%,rgba(255,46,99,.17),transparent 62%),
+    radial-gradient(48rem 34rem at 94% -8%,rgba(122,168,255,.13),transparent 60%),
+    radial-gradient(46rem 34rem at 62% 118%,rgba(255,122,69,.08),transparent 68%);
+}
+h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.03em}
+p{margin:0}
+.mono{font-family:var(--mono);font-variant-ligatures:none}
+::selection{background:rgba(255,46,99,.32)}
+select{color-scheme:dark}
+select option{background:#0C0E14;color:#EDF0F6}
+
+/* ===== header ===== */
+.hdr{
+  position:sticky;top:0;z-index:40;height:66px;display:flex;align-items:center;gap:14px;flex:0 0 auto;
+  padding:0 26px;background:rgba(6,7,10,.74);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:11px;flex:0 0 auto;min-width:0}
+.brand .word em{
+  font-style:normal;font-family:Georgia,"Times New Roman",serif;font-size:1.52em;line-height:1;
+  letter-spacing:0;margin-right:2px;vertical-align:-.075em;font-weight:700;
+  background:linear-gradient(135deg,#FF2E63,#FF7A45);-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  filter:drop-shadow(0 2px 10px rgba(255,46,99,.4));
+}
+@supports not ((-webkit-background-clip:text) or (background-clip:text)){
+  .brand .word em{color:#FF5A6E;-webkit-text-fill-color:#FF5A6E}
+}
+.brand b{font-size:16px;letter-spacing:.14em;font-weight:700;white-space:nowrap}
+.brand i{font-style:normal;font-size:11px;letter-spacing:.16em;color:var(--dim);text-transform:uppercase;padding-left:2px;white-space:nowrap}
+.hdr-r{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.gh{
+  display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px;border-radius:999px;
+  border:1px solid var(--line);background:var(--surface);color:#C2C8D6;font-size:12.5px;line-height:1;
+  text-decoration:none;white-space:nowrap;transition:.18s;
+}
+.gh svg{width:16px;height:16px;display:block;flex:0 0 auto;fill:currentColor}
+.gh span{letter-spacing:.01em}
+.gh:hover{color:#EDF0F6;border-color:rgba(255,46,99,.48);background:rgba(255,46,99,.1)}
+.gh:active{transform:translateY(1px)}
+.gh:focus-visible{outline:2px solid rgba(255,46,99,.55);outline-offset:2px}
+.net{
+  display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:999px;
+  border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:12.5px;cursor:default;
+  transition:.18s;white-space:nowrap;font-family:inherit;
+}
+.net b{font-weight:500;color:#C2C8D6}
+.net .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(56,217,150,.14);flex:0 0 auto}
+.net.wait .dot{background:var(--dim);box-shadow:none;animation:blink 1.1s steps(2) infinite}
+.net.bad .dot{background:var(--acc);box-shadow:0 0 0 3px rgba(255,46,99,.16)}
+@keyframes blink{50%{opacity:.25}}
+.net.btn-link{cursor:pointer;color:var(--muted)}
+.net.btn-link:hover{color:var(--text);border-color:var(--line-2);background:var(--surface-2)}
+.net.by{color:#C2C8D6;text-decoration:none}
+.net.by:hover{color:var(--text);border-color:rgba(255,46,99,.45);background:rgba(255,46,99,.10)}
+.net.by span{color:var(--dim);font-size:11.5px}
+.langsw{display:flex;padding:3px;height:34px;border-radius:999px;border:1px solid var(--line);background:var(--surface);align-items:center}
+.langsw button{
+  border:0;background:none;color:var(--dim);font-size:11.5px;font-family:inherit;font-weight:600;height:26px;
+  padding:0 10px;border-radius:999px;cursor:pointer;transition:.18s;letter-spacing:.04em;
+}
+.langsw button.on{background:var(--surface-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+
+/* ===== hero ===== */
+.hero{position:relative;z-index:1;width:100%;max-width:1440px;margin:0 auto;padding:16px 26px 0;flex:0 0 auto}
+.hero .eyebrow{
+  display:flex;align-items:center;gap:9px;margin:0 0 8px;font-size:10.5px;font-weight:600;
+  letter-spacing:.2em;text-transform:uppercase;color:#616777;
+}
+.hero .eyebrow::before{content:'';width:22px;height:1px;flex:0 0 auto;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.hero h1{
+  display:flex;flex-wrap:wrap;gap:0 9px;font-size:clamp(19px,1.75vw,26px);line-height:1.24;
+  letter-spacing:-.025em;color:#F5F7FC;font-weight:650;
+}
+.hero h1 em{
+  font-style:normal;background:linear-gradient(100deg,var(--acc),var(--acc2));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero .lede{margin:8px 0 0;max-width:980px;font-size:12.5px;line-height:1.68;color:var(--muted)}
+
+/* ===== layout ===== */
+main{
+  position:relative;z-index:1;flex:1 1 auto;min-height:0;width:100%;max-width:1440px;margin:0 auto;padding:14px 26px 12px;
+  display:grid;grid-template-columns:424px minmax(0,1fr);gap:20px;align-items:stretch;
+  grid-template-rows:minmax(0,1fr);align-content:stretch;
+}
+.card{
+  position:relative;border:1px solid var(--line);border-radius:var(--r);
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.016));
+  box-shadow:0 24px 60px -46px #000;
+}
+.card.pad{padding:16px 18px}
+.cfg{display:flex;flex-direction:column;justify-content:space-between;gap:0}
+.cap{display:flex;align-items:baseline;gap:8px;margin:0 0 10px}
+.cap h2{margin:0;font-size:11.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+
+/* ===== controls ===== */
+.labrow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 7px}
+.labrow label{font-size:12.5px;color:var(--muted)}
+.labrow em{font-style:normal;font-size:11.5px;color:var(--dim)}
+
+.input{
+  display:flex;align-items:center;gap:4px;height:46px;padding:0 13px;border-radius:12px;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);transition:.18s;
+}
+.input:focus-within{border-color:rgba(255,46,99,.5);box-shadow:0 0 0 3px rgba(255,46,99,.11)}
+.input.invalid{border-color:rgba(255,46,99,.6);box-shadow:0 0 0 3px rgba(255,46,99,.14)}
+.input .pre,.input .tail{color:var(--dim);font-size:13.5px;user-select:none;flex:0 0 auto}
+#target{
+  flex:1;min-width:0;background:none;border:0;outline:none;color:var(--text);font-size:16.5px;
+  padding:0 2px;font-family:var(--mono);letter-spacing:.04em;
+}
+#target::placeholder{color:#3E4351;font-size:13.5px;letter-spacing:0}
+.hint{display:block;margin-top:7px;font-size:12px;color:var(--dim);line-height:1.6;min-height:16px}
+.hint.bad{color:#FF8FA8}
+
+.chips{display:flex;gap:7px;margin:9px 0 13px;flex-wrap:wrap}
+.chip{
+  border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;
+  height:32px;padding:0 12px;font-size:12px;cursor:pointer;transition:.18s;display:inline-flex;align-items:center;gap:5px;
+  font-family:inherit;
+}
+.chip:hover{color:var(--text);border-color:var(--line-2)}
+.chip.on{color:#fff;border-color:rgba(255,46,99,.55);background:rgba(255,46,99,.15)}
+
+.seg{display:flex;gap:8px;margin-bottom:13px}
+.seg button{
+  flex:1;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--surface);
+  color:var(--muted);font-size:13px;cursor:pointer;transition:.18s;font-family:inherit;white-space:nowrap;
+}
+.seg button:hover{color:var(--text);border-color:var(--line-2)}
+.seg button.on{color:#fff;border-color:rgba(255,46,99,.55);background:rgba(255,46,99,.15)}
+
+
+
+/* key type */
+.keys{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.keyopt{
+  text-align:left;display:flex;align-items:center;gap:11px;width:100%;padding:10px 13px;border-radius:14px;cursor:pointer;
+  border:1px solid var(--line);background:var(--surface);color:var(--muted);transition:.18s;font-family:inherit;
+}
+.keyopt:hover{border-color:var(--line-2);background:var(--surface-2)}
+.keyopt.on{
+  border-color:rgba(255,46,99,.55);
+  background:linear-gradient(135deg,rgba(255,46,99,.16),rgba(255,122,69,.05));
+}
+.keyopt .kt{display:block;font-size:14px;color:var(--text);font-weight:600;letter-spacing:-.01em}
+.keyopt .kd{display:block;font-size:11.5px;color:var(--dim);margin-top:2px;line-height:1.45}
+.keyopt .badge{
+  margin-left:auto;flex:0 0 auto;font-size:11px;padding:3px 8px;border-radius:6px;letter-spacing:.04em;
+  background:rgba(56,217,150,.12);color:#8FF0C5;border:1px solid rgba(56,217,150,.28);white-space:nowrap;
+}
+.keyopt .badge.slow{background:var(--surface);color:var(--muted);border-color:var(--line)}
+
+.diff{margin-bottom:11px}
+.diff-head{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--dim);margin-bottom:7px}
+.diff-head b{font-size:12px;color:var(--text);font-weight:600}
+.bars{display:flex;gap:5px}
+.bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.07);transition:.25s}
+.bars i.on{background:linear-gradient(90deg,var(--acc),var(--acc2));box-shadow:0 0 10px -3px rgba(255,46,99,.9)}
+
+/* stats */
+.stats3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 11px}
+.stats3>div{
+  padding:9px 12px;border-radius:14px;border:1px solid var(--line);
+  background:rgba(12,14,20,.72);backdrop-filter:blur(14px);min-width:0;
+}
+.stats3 span{display:block;font-size:11px;color:var(--dim);letter-spacing:.05em;white-space:nowrap}
+.stats3 b{
+  display:block;font-size:16px;color:var(--text);font-family:var(--mono);font-weight:500;margin-top:3px;
+  letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+/* engine row */
+.engline{
+  display:flex;align-items:center;gap:12px;height:40px;padding:0 13px;border-radius:12px;
+  border:1px solid var(--line);background:var(--surface);margin:0 0 13px;font-size:12px;color:var(--muted);overflow:hidden;
+}
+.engline .e{display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0}
+.engline .e i{font-style:normal;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.engline .e b{font-weight:500;color:#C2C8D6;font-family:var(--mono);font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
+.engline .e.off b{color:var(--dim)}
+.engline .e:last-child{margin-left:auto}
+.engline select{
+  height:26px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);
+  font-size:11.5px;padding:0 24px 0 10px;cursor:pointer;appearance:none;font-family:var(--mono);outline:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23949BAA' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 9px center;
+}
+.engline select:hover{border-color:var(--line-2);background-color:rgba(255,255,255,.07)}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;
+  border-radius:12px;border:1px solid transparent;font-size:14px;font-weight:600;cursor:pointer;
+  font-family:inherit;transition:transform .16s,background .18s,border-color .18s,filter .18s;white-space:nowrap;
+}
+.btn.primary{
+  width:100%;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2));
+  box-shadow:0 10px 26px -14px rgba(255,46,99,.95);
+}
+.btn.primary:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+.btn.primary:active:not(:disabled){transform:none}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none!important;filter:none!important;box-shadow:none}
+.btn.primary:disabled{background:var(--surface);border-color:var(--line);color:#7C8296;opacity:1}
+.btn.ghost{background:var(--surface);color:var(--text);border-color:var(--line)}
+.btn.ghost:hover:not(:disabled){background:var(--surface-2);border-color:var(--line-2)}
+.foot-note{margin:0 0 9px;font-size:11px;color:var(--dim);line-height:1.5;letter-spacing:.02em;text-align:center}
+.quicknote{margin-bottom:12px;padding:11px 13px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.022)}
+.quicknote .qn-t{
+  display:flex;align-items:center;gap:7px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--dim);margin-bottom:5px;font-weight:600;
+}
+.quicknote .qn-t i{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(56,217,150,.12);flex:0 0 auto}
+.quicknote p{margin:0;font-size:11.5px;color:#7C8296;line-height:1.65}
+
+/* ===== stage ===== */
+.stage{display:flex;flex-direction:column;min-height:0;padding:14px 16px}
+.stage-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex:0 0 auto}
+.status{
+  display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:999px;
+  background:var(--surface);border:1px solid var(--line);font-size:12.5px;color:var(--muted);
+}
+.status .pulse{width:7px;height:7px;border-radius:50%;background:var(--dim);transition:.3s;flex:0 0 auto}
+.stage.run .status .pulse{background:var(--acc);animation:ping 1.6s ease-out infinite}
+.stage.run .status{border-color:rgba(255,46,99,.35);color:#FFB3C4}
+.stage.found .status .pulse{background:var(--ok);box-shadow:0 0 0 3px rgba(56,217,150,.18)}
+.stage.found .status{color:#8FF0C5;border-color:rgba(56,217,150,.3)}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(255,46,99,.5)}100%{box-shadow:0 0 0 9px rgba(255,46,99,0)}}
+.timer{font-size:12.5px;color:var(--dim);letter-spacing:.08em;font-variant-numeric:tabular-nums}
+
+.live{flex:1;display:flex;flex-direction:column;min-height:0;gap:11px}
+.live[hidden]{display:none}
+.slot-wrap{
+  position:relative;flex:0 0 auto;height:226px;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  overflow:hidden;border-radius:16px;border:1px solid var(--line);padding:28px 20px 22px;
+  background:
+    radial-gradient(70% 60% at 50% 0%,rgba(255,46,99,.10),transparent 62%),
+    radial-gradient(50% 50% at 92% 100%,rgba(255,122,69,.06),transparent 60%),
+    rgba(255,255,255,.018);
+  transition:border-color .3s,box-shadow .4s;
+}
+.stage.run .slot-wrap{border-color:rgba(255,46,99,.22)}
+.stage.found .slot-wrap{border-color:rgba(56,217,150,.32);box-shadow:inset 0 0 90px -40px rgba(56,217,150,.5)}
+.plate-lab{position:absolute;top:10px;left:14px;z-index:2;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:#3F4452;font-weight:600}
+.plate-cnt{position:absolute;right:14px;top:10px;z-index:2;font-size:9.5px;letter-spacing:.12em;color:#3F4452;font-family:var(--mono)}
+.slot{
+  position:relative;z-index:2;font-size:clamp(14px,1.5vw,24px);line-height:1.8;letter-spacing:.02em;
+  text-align:center;word-break:break-all;color:#6E7486;transition:color .3s;
+}
+.slot span{transition:color .16s,text-shadow .16s}
+.slot .hit{color:#FF7E97;text-shadow:0 0 16px rgba(255,46,99,.75)}
+.slot .lock{color:#8FF0C5;text-shadow:0 0 20px rgba(56,217,150,.8)}
+.stage.found .slot{color:#EDF0F6}
+.slot-sub{position:relative;z-index:2;font-size:12px;color:var(--muted);letter-spacing:.03em;text-align:center;min-height:16px}
+.slot-sub b{color:#8FF0C5;font-weight:600}
+.grid-dots{
+  position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.7;transition:opacity .4s;
+  background-image:radial-gradient(rgba(255,255,255,.09) 1px,transparent 1.2px);background-size:22px 22px;
+  -webkit-mask-image:radial-gradient(60% 56% at 50% 50%,#000 18%,transparent 82%);
+  mask-image:radial-gradient(60% 56% at 50% 50%,#000 18%,transparent 82%);
+}
+.stage.run .grid-dots{opacity:.32}
+.scan{position:absolute;top:0;left:-40%;width:30%;height:100%;z-index:1;opacity:0;
+  background:linear-gradient(90deg,transparent,rgba(255,46,99,.10),rgba(255,122,69,.06),transparent);filter:blur(6px)}
+.stage.run .scan{opacity:1;animation:sweep 2.6s linear infinite}
+@keyframes sweep{from{left:-40%}to{left:110%}}
+#fx{position:absolute;inset:0;z-index:3;pointer-events:none;width:100%;height:100%}
+.stage.flash .slot-wrap::after{
+  content:'';position:absolute;inset:0;z-index:4;border-radius:16px;pointer-events:none;
+  background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.45),rgba(56,217,150,.18) 42%,transparent 70%);
+  animation:flashout .8s ease-out forwards;
+}
+.stage.flash::after{
+  content:'';position:absolute;inset:0;z-index:5;border-radius:var(--r);pointer-events:none;
+  background:radial-gradient(circle at 50% 38%,rgba(56,217,150,.26),rgba(255,255,255,.05) 38%,transparent 68%);
+  animation:flashout .9s ease-out forwards;
+}
+@keyframes flashout{0%{opacity:0}10%{opacity:1}100%{opacity:0}}
+
+/* candidates panel */
+.stream{
+  flex:1 1 auto;min-height:96px;display:flex;flex-direction:column;overflow:hidden;
+  border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.02);
+}
+.stream .st-h{
+  display:flex;align-items:center;justify-content:space-between;padding:8px 13px;flex:0 0 auto;
+  font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);border-bottom:1px solid var(--line);
+}
+.st-body{flex:1;display:flex;flex-direction:column;overflow:hidden;font-family:var(--mono);font-size:13px;color:#8A90A2;
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 16px),transparent 100%);
+  mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 16px),transparent 100%);}
+.st-idle{flex:1;display:flex;flex-direction:column;justify-content:center;gap:9px;padding:0 13px;font-size:12px;color:#616777;letter-spacing:.02em}
+.st-idle[hidden]{display:none}
+.st-idle b{color:#8A90A2;font-weight:500;font-family:var(--mono)}
+.st-row{display:flex;align-items:center;gap:9px;padding:3px 13px;border-top:1px solid rgba(255,255,255,.045);white-space:nowrap;overflow:hidden;flex:0 0 auto}
+.st-row:first-child{border-top:0}
+.st-row[hidden]{display:none}
+.st-row .ad{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.st-row .ad .hit{color:#FF7E97}
+.st-row .rc{flex:0 0 auto;font-size:10.5px;color:#3E4350;letter-spacing:.06em}
+.st-row.on .rc{color:#FF7E97}
+.st-row.lock .ad .hit{color:#8FF0C5;text-shadow:0 0 12px rgba(56,217,150,.55)}
+.st-row.lock .rc{color:#8FF0C5}
+
+/* metrics as stat tiles */
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;flex:0 0 auto}
+.metrics .m{
+  padding:9px 12px;border-radius:14px;border:1px solid var(--line);
+  background:rgba(12,14,20,.72);backdrop-filter:blur(14px);min-width:0;
+}
+.metrics .m span{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:2px}
+.metrics .m b{
+  display:block;font-size:17px;font-weight:600;color:var(--text);font-family:var(--mono);
+  letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.ctrls{display:flex;gap:9px;flex:0 0 auto}
+.ctrls .btn{flex:1;height:38px;font-size:13px}
+
+/* result */
+.resv{flex:1;display:flex;flex-direction:column;gap:11px;min-height:0;overflow:auto;justify-content:center;animation:rise .45s cubic-bezier(.2,.8,.3,1) both}
+.resv[hidden]{display:none}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.res-hero{display:flex;align-items:center;gap:13px}
+.res-hero .tick{
+  width:38px;height:38px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+  font-size:18px;color:#052018;font-weight:700;
+  background:radial-gradient(circle at 35% 30%,#B6FFDD,var(--ok) 62%);
+  box-shadow:0 0 0 6px rgba(56,217,150,.10),0 12px 30px -14px rgba(56,217,150,.9);
+}
+.res-hero .rt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.res-hero .rt b{font-size:20px;letter-spacing:-.02em;color:#F4FFF9;line-height:1.2}
+.res-hero .rt span{font-size:12px;color:var(--muted)}
+
+.res-line{
+  display:flex;align-items:center;gap:11px;padding:12px 14px;border-radius:14px;flex-wrap:wrap;
+  border:1px solid rgba(56,217,150,.24);background:linear-gradient(180deg,rgba(56,217,150,.07),rgba(255,255,255,.015));
+}
+.res-line code{flex:1;min-width:0;font-size:clamp(12.5px,1.1vw,17.5px);letter-spacing:.02em;color:var(--text);word-break:break-all;line-height:1.55;font-family:var(--mono)}
+.res-line code .hit{color:#8FF0C5;text-shadow:0 0 16px rgba(56,217,150,.55)}
+.res-meta{font-size:11.5px;color:var(--dim);text-align:right;margin:-4px 2px 0}
+
+.icon-btn{
+  display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 11px;border-radius:9px;
+  border:1px solid var(--line);background:var(--surface);color:#C2C8D6;font-size:12px;cursor:pointer;
+  font-family:inherit;transition:.16s;white-space:nowrap;flex:0 0 auto;
+}
+.icon-btn:hover{color:var(--text);border-color:var(--line-2);background:var(--surface-2)}
+.icon-btn.done{background:rgba(56,217,150,.14);border-color:rgba(56,217,150,.42);color:#8FF0C5}
+
+.kblk{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.022);overflow:hidden}
+.kblk .hline{display:flex;align-items:center;gap:9px;padding:9px 13px;border-bottom:1px solid var(--line)}
+.kblk .hline .hl{font-size:11.5px;letter-spacing:.04em;color:var(--dim)}
+.kblk .hline .hl+*{margin-left:auto}
+.kblk>code{display:block;font-family:var(--mono);font-size:13.5px;color:#F2F4FA;word-break:break-all;line-height:1.6;padding:11px 13px}
+.kblk .alt{display:flex;align-items:center;gap:9px;padding:9px 13px;border-top:1px solid var(--line);background:rgba(0,0,0,.16)}
+.kblk .alt .hl{font-size:11px;color:var(--dim);font-family:var(--mono);flex:0 0 auto;letter-spacing:.06em}
+.kblk .alt code{flex:1;min-width:0;font-size:11.5px;color:#C2C8D6;word-break:break-all;line-height:1.5;font-family:var(--mono)}
+.keyhint{margin:0;padding:0 13px 10px;font-size:10.5px;color:#4E5364;line-height:1.5}
+
+ol.mn{list-style:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:0;padding:11px 13px}
+ol.mn li{
+  display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);
+  background:var(--surface);font-family:var(--mono);font-size:12.5px;color:var(--text);
+  animation:pop .4s cubic-bezier(.2,.9,.3,1.2) both;
+}
+ol.mn li em{font-style:normal;font-size:9.5px;color:var(--dim);min-width:12px;text-align:right}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
+
+.res-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.res-foot .btn{height:38px;padding:0 15px;font-size:13px}
+.res-foot .btn.primary{width:auto}
+.verify-msg{font-size:11.5px;color:#8FF0C5}
+.verify-msg.bad{color:#FF8FA8}
+.danger{
+  margin:0;padding:9px 12px;border-radius:11px;font-size:11px;line-height:1.6;
+  color:#FFC2CE;background:rgba(255,46,99,.08);border:1px solid rgba(255,46,99,.2);
+}
+
+/* progress */
+.prog{position:relative;height:3px;border-radius:99px;background:rgba(255,255,255,.06);overflow:hidden;margin:12px 0 7px;flex:0 0 auto}
+.prog-bar{position:absolute;inset:0 auto 0 0;width:0;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .35s ease}
+.prog-bar.ok{background:linear-gradient(90deg,var(--ok),#8FF0C5)}
+.prog-lab{display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim);letter-spacing:.03em;flex:0 0 auto}
+
+/* ===== info modal ===== */
+.info-pop{
+  position:fixed;z-index:60;top:74px;right:26px;width:min(540px,calc(100vw - 30px));max-height:min(76vh,640px);overflow:auto;
+  background:#0B0D13;border:1px solid var(--line-2);border-radius:20px;
+  box-shadow:0 40px 90px -34px #000;padding:18px 20px;animation:pop .2s cubic-bezier(.2,.9,.3,1) both;
+}
+.info-pop[hidden]{display:none}
+.ip-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:2px}
+.ip-head h3{font-size:16px;letter-spacing:-.02em}
+.ip-head .icon-btn{margin-left:auto;flex:0 0 auto}
+.info-pop p{margin:11px 0 0;font-size:12.5px;line-height:1.75;color:var(--muted)}
+.info-pop p b{color:var(--text);font-weight:600}
+.info-pop .mono{color:#C2C8D6;font-size:12px}
+.ip-hist{margin-top:16px;padding-top:13px;border-top:1px solid var(--line)}
+.ip-hist h4{
+  margin:0 0 9px;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);
+  font-weight:600;display:flex;justify-content:space-between;
+}
+.hist-list{display:flex;flex-direction:column;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.hist-row{display:flex;align-items:center;gap:9px;padding:8px 11px;border-top:1px solid var(--line);background:rgba(255,255,255,.015)}
+.hist-row:first-child{border-top:0}
+.hist-row .idx{font-size:10px;color:var(--dim);min-width:15px;font-family:var(--mono)}
+.hist-row code{flex:1;min-width:0;font-size:11.5px;color:#C2C8D6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono)}
+.hist-row code .hit{color:#8FF0C5}
+.hist-none{font-size:12px;color:#4E5364;padding:10px 2px}
+
+/* ===== footer ===== */
+footer.bar{
+  position:relative;z-index:1;flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+  padding:8px 26px 10px;font-size:11px;color:#4B5061;border-top:1px solid var(--line);
+}
+footer.bar b{color:var(--muted);font-weight:600;font-family:var(--mono)}
+footer.bar .sp{color:#2E323D}
+footer.bar .dis{color:#7C8296;background:none;border:0;padding:0;font:inherit;cursor:pointer;transition:.16s}
+footer.bar .dis:hover{color:#FFB3C4}
+footer.bar .dis::before{content:"§ ";color:#5C6373}
+footer.bar a{color:#7C8296;text-decoration:none;transition:.16s}
+footer.bar a:hover{color:#FFB3C4}
+
+.toast{
+  position:fixed;left:50%;bottom:22px;z-index:99;opacity:0;pointer-events:none;
+  background:#0B0D13;border:1px solid var(--line-2);color:var(--text);
+  font-size:12.5px;padding:10px 16px;border-radius:11px;transition:.24s;box-shadow:0 24px 60px -22px #000;
+  transform:translate(-50%,12px);
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* compact height */
+@media (max-height:660px){
+  body{height:auto;min-height:100vh;overflow:auto}
+}
+@media (min-width:1001px) and (max-height:800px){
+  .hdr{height:58px;padding:0 20px}
+  .brand .ae{width:32px;height:14.5px}
+  .brand b{font-size:14.5px}
+  .hero{display:none}
+  main{padding:12px 20px 14px;grid-template-rows:minmax(0,1fr);gap:16px}
+  .card.pad{padding:13px 14px}
+  .cap{display:none}
+  .keyopt{padding:8px 11px}
+  .keyopt .kd{display:none}
+  .keys{gap:6px;margin-bottom:10px}
+  .hint{display:none}
+  .chips{margin:7px 0 10px}
+  .seg{margin-bottom:10px}
+  .seg button{height:34px;font-size:12.5px}
+  .diff{margin-bottom:9px}
+  .stats3>div{padding:8px 10px}
+  .stats3 b{font-size:14.5px}
+  .engline{height:36px;margin-bottom:9px}
+  .cfg>div:last-child{border-top:1px solid var(--line);padding-top:11px}
+  .quicknote{display:none}
+  .btn.primary{height:40px}
+  .slot-wrap{height:186px;min-height:0;padding:22px 16px 16px}
+  .plate-lab,.plate-cnt{display:none}
+  .stream{min-height:44px}
+  .metrics .m{padding:7px 10px}
+  .metrics .m b{font-size:15px}
+  .ctrls .btn{height:34px}
+  footer.bar{padding:7px 20px 9px;font-size:10.5px}
+}
+
+/* narrow */
+@media (max-width:1350px){ .gh span{display:none} .gh{padding:0 9px} }
+@media (max-width:1000px){
+  body{height:auto;min-height:100vh;overflow:auto}
+  main{grid-template-columns:1fr;grid-template-rows:auto;align-content:start;padding:14px 16px 18px;gap:14px}
+  .stage{min-height:0}
+  .slot-wrap{height:216px}
+}
+@media (max-width:900px){ ol.mn{grid-template-columns:repeat(4,minmax(0,1fr))} }
+@media (max-width:600px){
+  .hero{padding:16px 16px 0}
+  .hero .lede{font-size:11.5px}
+  .hdr{height:auto;padding:9px 14px 10px;gap:8px;flex-wrap:wrap}
+  .brand b{font-size:15px;letter-spacing:.12em}
+  .brand i{font-size:10px}
+  .hdr-r{width:100%;justify-content:flex-start;gap:6px}
+  .net{height:30px;padding:0 10px;font-size:11.5px}
+  .langsw{height:30px}
+  .langsw button{height:24px;font-size:11px}
+  .card{border-radius:16px}
+  .card.pad{padding:14px 13px}
+  .stage{padding:13px}
+  .slot-wrap{height:176px;padding:22px 10px 16px}
+  .stream{display:none}
+  .slot{font-size:13px;line-height:1.8}
+  .metrics .m b{font-size:14px}
+  .res-line{padding:10px}
+  .res-line code{font-size:12px}
+  ol.mn{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .info-pop{top:auto;bottom:12px;right:12px;left:12px;width:auto;max-height:72vh;border-radius:16px}
+  footer.bar{padding:9px 14px 13px;gap:6px;font-size:10px;text-align:center}
+  .toast{bottom:14px;font-size:12px;max-width:calc(100vw - 28px);text-align:center}
+}
+</style>
+</head>
+<body>
+<div class="bg-skip"></div>
+
+<header class="hdr">
+  <div class="brand">
+    <b class="word"><em>Æ</em>DRESS</b><i>v1.0</i>
+  </div>
+  <div class="hdr-r" id="hdrRight">
+    <div class="langsw" id="langSw">
+      <button data-lang="zh" class="on">中</button><button data-lang="en">EN</button>
+    </div>
+    <span class="net" title="不会发出任何网络请求"><i class="dot"></i><b data-i18n="pill.offline">完全离线</b></span>
+    <span class="net wait" id="pillCheck"><i class="dot"></i><b data-i18n="pill.checking">自检中</b></span>
+    <span class="net" id="pillEngine" title="并行计算的线程数"><i class="dot"></i><b id="pillEngineTxt">—</b></span>
+    <button class="net btn-link" id="infoBtn" data-i18n="pill.info">说明 / 记录</button>
+    <a class="gh" id="ghLink" href="https://github.com/aeternityfox/aedress" target="_blank" rel="noopener noreferrer"
+       title="GitHub · aeternityfox/aedress" aria-label="GitHub — aeternityfox/aedress">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.18-1.49 3.14-1.18 3.14-1.18.63 1.59.23 2.76.12 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5z"/></svg>
+      <span>GitHub</span>
+    </a>
+  </div>
+</header>
+<section class="hero">
+  <p class="eyebrow"><span data-i18n="hero.eyebrow">æternity · vanity address studio</span></p>
+  <h1><span data-i18n="hero.a">给你的 æternity 地址</span><em data-i18n="hero.b">挑一个好记的尾号</em></h1>
+  <p class="lede" data-i18n="hero.lede">输入 888 这样的尾号，浏览器会用本机 CPU 的全部线程并行生成密钥；命中后立刻给出 ak_ 地址，以及私钥（sk_ / HEX）或 12 词助记词。全程离线计算，不联网、不上传、不写入存储。</p>
+</section>
+
+<main>
+  <!-- ===== conditions ===== -->
+  <section class="card pad cfg">
+    <div>
+      <div class="cap"><h2 data-i18n="cfg.title">密钥类型</h2></div>
+      <div class="keys" id="keyMode">
+        <button class="keyopt" data-key="secret">
+          <span>
+            <span class="kt" data-i18n="key.secret.t">私钥 sk_ / HEX</span>
+            <span class="kd" data-i18n="key.secret.d">32 字节随机种子，可导出 sk_ 或 HEX</span>
+          </span>
+          <span class="badge" data-i18n="key.secret.b">快 30×</span>
+        </button>
+        <button class="keyopt on" data-key="mnemonic">
+          <span>
+            <span class="kt" data-i18n="key.mn.t">助记词 12 词</span>
+            <span class="kd" data-i18n="key.mn.d">BIP39 · m/44'/457'/0'/0'/0' · 兼容全部钱包</span>
+          </span>
+          <span class="badge slow" data-i18n="key.mn.b">兼容优先</span>
+        </button>
+      </div>
+
+
+
+      <div class="labrow">
+        <label for="target" data-i18n="target.label">目标尾号</label><em data-i18n="target.case">区分大小写</em>
+      </div>
+      <div class="input" id="inputWrap">
+        <span class="pre mono">ak_…</span>
+        <input id="target" maxlength="7" placeholder="888" autocomplete="off" autocorrect="off" spellcheck="false">
+        <span class="tail mono">…</span>
+      </div>
+      <span class="hint" id="targetHint">base58 共 58 个字符（不含 0 O I l）</span>
+
+      <div class="chips" id="chips">
+        <button class="chip" data-v="888">888</button>
+        <button class="chip" data-v="666">666</button>
+        <button class="chip" data-v="8888">8888</button>
+        <button class="chip" data-v="aeon">aeon</button>
+        <button class="chip" data-v=""><span data-i18n="chip.random">🎲 随机</span></button>
+      </div>
+
+      <div class="seg" id="modeSeg">
+        <button data-mode="suffix" class="on" data-i18n="mode.suffix">尾号匹配</button>
+        <button data-mode="any" data-i18n="mode.any">任意位置</button>
+      </div>
+
+      <div class="diff">
+        <div class="diff-head"><span data-i18n="diff.label">难度</span><b id="diffText">—</b></div>
+        <div class="bars" id="diffBars"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+
+      <div class="stats3">
+        <div><span data-i18n="stat.exp">期望尝试</span><b id="expText">—</b></div>
+        <div><span data-i18n="stat.eta">预计耗时</span><b id="etaEst">—</b></div>
+        <div><span data-i18n="stat.speed">本机速度</span><b id="speedEst" data-i18n="stat.measuring">测算中…</b></div>
+      </div>
+
+      <div class="engline">
+        <span class="e" id="cpuCell"><i>CPU</i><b id="cpuInfo">—</b></span>
+        <span class="e"><i data-i18n="eng.threads">线程</i><select id="threads"></select></span>
+        <span class="e off" id="gpuCell"><i>GPU</i><b id="gpuInfo" data-i18n="gpu.detecting">检测中</b></span>
+      </div>
+    </div>
+
+    <div>
+
+      <p class="foot-note" data-i18n="foot.short">本地生成 · 不联网 · 不上传 · 不存储</p>
+      <button class="btn primary" id="startBtn" data-i18n="btn.start">开始寻号</button>
+    </div>
+  </section>
+
+  <!-- ===== stage ===== -->
+  <section class="card stage" id="stage">
+    <div class="stage-head">
+      <div class="status"><i class="pulse"></i><span id="statusText" data-i18n="stage.idle">待机</span></div>
+      <div class="timer mono" id="timerText">00:00</div>
+    </div>
+
+    <div class="live" id="liveView">
+      <div class="slot-wrap" id="slotWrap">
+        <div class="grid-dots" aria-hidden="true"></div>
+        <div class="scan"></div>
+        <span class="plate-lab" data-i18n="plate.addr">地址 · address</span>
+        <span class="plate-cnt">ak_ · 52</span>
+        <div class="slot mono" id="slot"><span>ak_</span><span>?????????????????????????????????????????????????</span></div>
+        <div class="slot-sub" id="slotSub"></div>
+        <canvas id="fx"></canvas>
+      </div>
+
+      <div class="stream" id="stream">
+        <div class="st-h"><span data-i18n="stream.title">候选流</span><span id="stRate">—</span></div>
+        <div class="st-body" id="stBody"></div>
+      </div>
+
+      <div class="metrics">
+        <div class="m"><span data-i18n="metrics.tries">已尝试</span><b id="sAttempts">0</b></div>
+        <div class="m"><span data-i18n="metrics.speed">速度</span><b id="sSpeed">—</b></div>
+        <div class="m"><span data-i18n="metrics.eta">预计剩余</span><b id="sEta">—</b></div>
+      </div>
+
+      <div class="ctrls">
+        <button class="btn ghost" id="pauseBtn" disabled data-i18n="ctrl.pause">暂停</button>
+        <button class="btn ghost" id="stopBtn" disabled data-i18n="ctrl.stop">停止</button>
+      </div>
+    </div>
+
+    <div class="resv" id="resultView" hidden>
+      <div class="res-hero">
+        <span class="tick" aria-hidden="true">✓</span>
+        <div class="rt">
+          <b data-i18n="res.hero">命中</b>
+          <span id="resHeroSub"></span>
+        </div>
+      </div>
+      <div class="res-line">
+        <code class="mono" id="resAddr"></code>
+        <button class="icon-btn" id="copyAddr" data-i18n="res.copyAddr">复制地址</button>
+      </div>
+      <div class="res-meta" id="resMeta"></div>
+
+      <div class="kblk" id="resKeyWrap" hidden>
+        <div class="hline">
+          <span class="hl" id="resKeyLabel">私钥 · sk_</span>
+          <button class="icon-btn" id="copyKey" data-i18n="key.copy">复制私钥</button>
+        </div>
+        <code id="resKey"></code>
+        <div class="alt">
+          <span class="hl" id="keyAltLab">HEX</span>
+          <code id="keyAlt"></code>
+          <button class="icon-btn" id="copyAlt" data-i18n="key.copyAlt">复制</button>
+        </div>
+        <p class="keyhint" data-i18n="key.hint">同一份 32 字节种子：HEX 是原始字节，sk_ 是它的 Base58Check 编码，两者可互相转换。</p>
+      </div>
+
+      <div class="kblk" id="resMnWrap">
+        <div class="hline">
+          <span class="hl" data-i18n="mn.title">助记词 · 12 词（顺序不可打乱）</span>
+          <button class="icon-btn" id="copyMn" data-i18n="mn.copy">复制助记词</button>
+        </div>
+        <ol class="mn" id="resMn"></ol>
+      </div>
+
+      <div class="res-foot">
+        <button class="btn ghost" id="verifyBtn" data-i18n="btn.verify">校验地址</button>
+        <button class="btn ghost" id="saveBtn" data-i18n="btn.save">保存为文本</button>
+        <button class="btn primary" id="againBtn" data-i18n="btn.again">再找一个</button>
+        <span class="verify-msg" id="verifyMsg"></span>
+      </div>
+
+      <p class="danger" data-i18n="danger">无论是私钥还是助记词，谁拿到谁就能转走资产：请离线抄写保存，不要截图发给任何人。</p>
+    </div>
+
+    <div class="prog"><div class="prog-bar" id="progBar"></div></div>
+    <div class="prog-lab"><span id="progLab">—</span><span id="progPct">0%</span></div>
+  </section>
+</main>
+
+<div class="info-pop" id="infoPop" hidden>
+  <div class="ip-head">
+    <h3 data-i18n="info.title">关于 Ædress</h3>
+    <button class="icon-btn" id="infoClose" data-i18n="info.close">关闭</button>
+  </div>
+  <div id="infoBody"></div>
+  <div class="ip-hist">
+    <h4><span data-i18n="info.hist">本次命中</span><span id="histCount">0</span></h4>
+    <div class="hist-list" id="histList"></div>
+  </div>
+</div>
+
+<footer class="bar">
+  <span><b>ak_</b> <span data-i18n="foot.a">= Base58Check(Ed25519 公钥)</span></span><span class="sp">·</span>
+  <span><b>sk_</b> <span data-i18n="foot.b">= Base58Check(32 字节种子)，可另存为 64 位 HEX</span></span><span class="sp">·</span>
+  <span data-i18n="foot.c">全程本地计算，不上传、不写入存储</span><span class="sp">·</span>
+  <button type="button" class="dis" id="disBtn" data-i18n="foot.d">仅供学习交流 · 非官方项目</button><span class="sp">·</span>
+  <a href="https://github.com/aeternityfox" target="_blank" rel="noopener">@aeternityfox</a>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script id="vanity-core">(()=>{var WB=Object.defineProperty;var TB=(A,I,g)=>I in A?WB(A,I,{enumerable:!0,configurable:!0,writable:!0,value:g}):A[I]=g;var f=(A,I,g)=>TB(A,typeof I!="symbol"?I+"":I,g);function sg(A){return A instanceof Uint8Array||ArrayBuffer.isView(A)&&A.constructor.name==="Uint8Array"&&"BYTES_PER_ELEMENT"in A&&A.BYTES_PER_ELEMENT===1}var dA=A=>A?`"${A}" `:"",aI=(A,I)=>Object.prototype.hasOwnProperty.call(A,I);function P(A,I=""){if(typeof A!="number")throw new TypeError(dA(I)+"expected number, got "+typeof A);if(!Number.isSafeInteger(A)||A<0)throw new RangeError(dA(I)+"expected integer >= 0, got "+A);return A}function wA(A,I="outputLen"){if(P(A,I),A>=2**29)throw new RangeError(dA(I)+"expected fewer than 2^29 bytes");return A}function dg(A,I=""){if(typeof A!="boolean")throw new TypeError(dA(I)+"expected boolean, got type="+typeof A);return A}function iA(A,I,g=""){if(sg(A)&&(I===void 0||A.length===I))return A;I!==void 0&&P(I,"length");let i=sg(A),B=I!==void 0?` of length ${I}`:"",Q=i?`length=${A.length}`:`type=${typeof A}`,e=dA(g)+"expected Uint8Array"+B+", got "+Q;throw i?new RangeError(e):new TypeError(e)}function VA(A){if(typeof A!="function"||typeof A.create!="function")throw new TypeError("expected hash wrapped by utils.createHasher");if(Object.prototype.hasOwnProperty.call(A,"tupleMode")&&A.tupleMode)throw new TypeError("expected a byte-stream hash");if(P(A.outputLen),P(A.blockLen),A.outputLen<1||A.blockLen<1)throw new Error("hash blockLen / outputLen must be >= 1")}var jB=(A,I)=>{if(A===null||typeof A!="object"||Array.isArray(A)||Object.prototype.toString.call(A)!=="[object Object]")throw new TypeError(dA(I==="object"?"":I)+"expected object, got type="+typeof A)},fg=(A,I)=>{if(jB(A,I),ArrayBuffer.isView(A))throw new TypeError(`"${I}" expected object, got ArrayBuffer view`);if(aI(A,"__proto__"))throw new TypeError(`"${I}.__proto__" is not allowed`)};function oA(A,I=!0){if(I!==!0&&I!==!1)throw new TypeError('"checkFinished" expected boolean, got type='+typeof I);if(A.destroyed)throw new Error("hash was destroyed");if(I&&A.finished)throw new Error("digest() was already called")}function XA(A,I){iA(A,void 0,"output");let g=I.outputLen;if(!(A.length>=g))throw new RangeError('"output" expected length >= '+g)}function W(...A){for(let I=0;I<A.length;I++)A[I].fill(0)}function kA(A){return new DataView(A.buffer,A.byteOffset,A.byteLength)}function _B(A){if(typeof A!="string")throw new TypeError("string expected");let I=new TextEncoder().encode(A);try{return new Uint8Array(I)}finally{W(I)}}function hI(A,I=""){return typeof A=="string"?_B(A):iA(A,void 0,I)}function wg(A,I,g="opts",i=[]){fg(A,"defaults"),I!==void 0&&fg(I,g);let B=Object.assign(Object.create(null),A,I);if(I===void 0)return B;let Q=Object.getPrototypeOf(I);if((Q===Object.prototype||Q===null)&&Object.getOwnPropertyNames(I).length===Object.keys(I).length)return B;for(let e of i.concat(Object.keys(A)))if(aI(I,e))Object.prototype.propertyIsEnumerable.call(I,e)||(B[e]=I[e]);else if(e in I){for(let t=Q;t!==null;t=Object.getPrototypeOf(t))if(aI(t,e)){if(t===Object.prototype)break;throw new TypeError(`"${e}" option must be an own property`)}}return B}function Fg(A,I){try{return wA(A.outputLen),A.update(I).digest()}catch(g){throw A.destroy(),g}}function Dg(A){let I;try{return I=new Uint8Array(wA(A.outputLen)),A.digestInto(I),I}catch(g){throw I&&W(I),A.destroy(),g}}function sI(A,I,g,i=!1){let B=Uint8Array.prototype,Q=Object.getPrototypeOf,e=ArrayBuffer.isView,t=Object.prototype.hasOwnProperty,E=Object.getOwnPropertyDescriptor(Q(B),Symbol.toStringTag).get;return Object.freeze(Object.assign((o,n)=>i&&n!==void 0||!e(o)||Q(o)!==B||E.call(o)!=="Uint8Array"||t.call(o,"length")||t.call(o,"buffer")||t.call(o,"byteOffset")||t.call(o,"byteLength")||o.length>I?A(o,n):g(o,o.length),A))}function $B(A,I,g){let i=I(void 0);return A.outputLen=i.outputLen,A.blockLen=i.blockLen,A.canXOF=i.canXOF,A.create=B=>I(B),g&&Object.assign(A,g),Object.freeze(A)}function fI(A,I){return $B((i,B)=>{let Q=A(B);try{return Q.update(i).digest()}catch(e){throw Q.destroy(),e}},A,I)}var dI=A=>({oid:Uint8Array.from([6,9,96,134,72,1,101,3,4,2,A])});var LA=class{constructor(I,g){f(this,"oHash");f(this,"iHash");f(this,"blockLen");f(this,"outputLen");f(this,"canXOF",!1);f(this,"finished",!1);f(this,"destroyed",!1);if(VA(I),iA(g,void 0,"key"),this.iHash=I.create(),typeof this.iHash.update!="function")throw new Error("expected Hash instance");this.blockLen=this.iHash.blockLen,this.outputLen=this.iHash.outputLen;let i=this.blockLen,B=new Uint8Array(i),Q,e;try{if(g.length>i){let t=I.create();try{Q=new Uint8Array(wA(t.outputLen)),t.update(g).digestInto(Q)}finally{t.destroy()}}B.set(Q??g);for(let t=0;t<B.length;t++)B[t]^=54;this.iHash.update(B),this.oHash=e=I.create();for(let t=0;t<B.length;t++)B[t]^=106;e.update(B)}catch(t){throw this.iHash.destroy(),e?.destroy(),t}finally{W(B),Q&&W(Q)}}update(I){return oA(this),this.iHash.update(I),this}digestInto(I){oA(this),XA(I,this),this.finished=!0;let g=I.subarray(0,this.outputLen);this.iHash.digestInto(g),this.oHash.update(g),this.oHash.digestInto(g),this.destroy()}digest(){return oA(this),Dg(this)}_cloneInto(I){let g=I;I||(I=Object.create(Object.getPrototypeOf(this),{}));let{oHash:i,iHash:B,finished:Q,destroyed:e,blockLen:t,outputLen:E,canXOF:C}=this;return I=I,I.finished=Q,I.destroyed=e,I.blockLen=t,I.outputLen=E,I.canXOF=C,I.oHash=i._cloneInto(g?.oHash),I.iHash=B._cloneInto(g?.iHash),I}clone(){return this._cloneInto()}destroy(){this.destroyed=!0,this.oHash.destroy(),this.iHash.destroy()}},yg=(()=>{let A=((I,g,i)=>Fg(new LA(I,g),i));return A.create=(I,g)=>new LA(I,g),A})();function Ai(A,I,g,i){VA(A);let B=wg({dkLen:32,asyncTick:10},i,"opts",["c"]),{c:Q,dkLen:e,asyncTick:t}=B;if(P(Q,"c"),P(e,"dkLen"),P(t,"asyncTick"),Q<1)throw new Error('"c" (iterations) must be >= 1');if(e<1)throw new RangeError('"dkLen" must be >= 1');if(e>(2**32-1)*A.outputLen)throw new RangeError("derived key too long");wA(e,"dkLen");let E=hI(I,"password");try{let C=hI(g,"salt");try{let o=new Uint8Array(e),{iHash:n,oHash:r,outputLen:s}=yg.create(A,E),D=new Uint8Array(s),p=Ii(n,r,C,D);return{c:Q,dkLen:e,asyncTick:t,DK:o,outputLen:s,eng:p}}finally{typeof g=="string"&&W(C)}}finally{typeof I=="string"&&W(E)}}function Ii(A,I,g,i){let B=new Uint8Array(4),Q=kA(B),e=A._cloneInto().update(g),t=I._cloneInto(),E=A._cloneInto,C=I._cloneInto;return{u1:(o,n)=>{Q.setInt32(0,o,!1),e._cloneInto(t).update(B).digestInto(i),I._cloneInto(t).update(i).digestInto(i),n.set(i.subarray(0,n.length))},rounds:(o,n)=>{for(let r=1;r<o;r++){E.call(A,t).update(i).digestInto(i),C.call(I,t).update(i).digestInto(i);for(let s=0;s<n.length;s++)n[s]^=i[s]}},output:o=>(A.destroy(),I.destroy(),e.destroy(),t.destroy(),W(i),o)}}function lg(A,I,g,i){let{c:B,dkLen:Q,DK:e,outputLen:t,eng:E}=Ai(A,I,g,i);for(let C=1,o=0;o<Q;C++,o+=t){let n=e.subarray(o,o+t);E.u1(C,n),E.rounds(B,n)}return E.output(e)}var gi=A=>A/2**32|0,Bi=A=>A>>>0;function ug(A,I,g,i){let B=gi(g),Q=Bi(g);A.setUint32(I,i?Q:B,i),A.setUint32(I+4,i?B:Q,i)}var UA=class{constructor(I,g,i,B){f(this,"blockLen");f(this,"outputLen");f(this,"canXOF",!1);f(this,"padOffset");f(this,"isLE");f(this,"buffer");f(this,"view");f(this,"finished",!1);f(this,"length",0);f(this,"pos",0);f(this,"destroyed",!1);P(I,"blockLen"),P(g,"outputLen"),P(i,"padOffset"),dg(B,"isLE"),this.blockLen=I,this.outputLen=g,this.padOffset=i,this.isLE=B,this.buffer=new Uint8Array(I),this.view=kA(this.buffer)}update(I){oA(this),iA(I);let{view:g,buffer:i,blockLen:B}=this,Q=I.length,e=!1;for(let t=0;t<Q;){let E=Math.min(B-this.pos,Q-t);if(E===B){if(Q-t<2*B&&I.byteLength-t>=B){i.set(Q===B?I:I.subarray(t,t+B)),this.process(g,0),i.fill(0),t+=B,e=!0;continue}let C=kA(I);for(;B<=Q-t;t+=B)this.process(C,t);e=!0;continue}i.set(t===0&&E===Q?I:I.subarray(t,t+E),this.pos),this.pos+=E,t+=E,this.pos===B&&(this.process(g,0),this.pos=0,e=!0)}return this.length+=I.length,e&&this.roundClean(),this}digestInto(I){oA(this),XA(I,this),this.finished=!0;let{buffer:g,view:i,blockLen:B,isLE:Q}=this,{pos:e}=this;g[e++]=128,g.fill(0,e),this.padOffset>B-e&&(this.process(i,0),g.fill(0)),ug(i,B-8,this.length*8,Q),this.process(i,0),this.roundClean();let t=this.outputLen,E=t/4,C=this.get();if(t%4||E>C.length)throw new Error("invalid outputLen");for(let o=0,n=0;o<E;o++,n+=4){let r=C[o];Q?(I[n]=r,I[n+1]=r>>>8,I[n+2]=r>>>16,I[n+3]=r>>>24):(I[n]=r>>>24,I[n+1]=r>>>16,I[n+2]=r>>>8,I[n+3]=r)}}digest(){let{buffer:I,outputLen:g}=this;this.digestInto(I);let i=I.slice(0,g);return this.destroy(),i}_cloneIntoMeta(I){let{buffer:g,length:i,finished:B,destroyed:Q,pos:e}=this;return I.destroyed=Q,I.finished=B,I.length=i,I.pos=e,e&&I.buffer.set(g),I}clone(){return this._cloneInto()}};function wI(A,I,g){let i=0;for(let B=2,Q=0;Q<A.length;B++){let e=2;for(;B%e;)e++;if(e===B){let t=I(B)%1*4294967296|0;A[Q++]=t,i=(i<<5)-i+t|0}}if(i!==g)throw new Error("invalid SHA2 constants");return A}var FI=wI(new Uint32Array(8),Math.sqrt,-1516613119);var DI=Uint32Array.from([1779033703,4089235720,3144134277,2227873595,1013904242,4271175723,2773480762,1595750129,1359893119,2917565137,2600822924,725511199,528734635,4215389547,1541459225,327033209]);var pg=wI(new Int32Array(64),Math.cbrt,-366505483),zA=new Int32Array(new ArrayBuffer(64)),yI=!1;function Sg(A,I,g){A[I]=g>>>24,A[I+1]=g>>>16,A[I+2]=g>>>8,A[I+3]=g}var ii=new Int32Array(8);function Gg(A,I){let g=A[0],i=A[1],B=A[2],Q=A[3],e=A[4],t=A[5],E=A[6],C=A[7],o=0,n=0;for(let r=0;r<64;r+=2){let s=r&15,D=I[s];if(r>=16){let l=I[s+1&15],u=I[s+14&15];D=(D+((l>>>7|l<<25)^(l>>>18|l<<14)^l>>>3)|0)+(I[s+9&15]+((u>>>17|u<<15)^(u>>>19|u<<13)^u>>>10)|0)|0,I[s]=D}o=((C+pg[r]|0)+D|0)+(E^e&(t^E))|0,o=o+((e>>>6|e<<26)^(e>>>11|e<<21)^(e>>>25|e<<7))|0,n=((g>>>2|g<<30)^(g>>>13|g<<19)^(g>>>22|g<<10))+(g&i^B&(g^i))|0,C=E,E=t,t=e,e=Q+o|0,Q=B,B=i,i=g,g=o+n|0;let p=r+1&15,F=I[p];if(r>=16){let l=I[p+1&15],u=I[p+14&15];F=(F+((l>>>7|l<<25)^(l>>>18|l<<14)^l>>>3)|0)+(I[p+9&15]+((u>>>17|u<<15)^(u>>>19|u<<13)^u>>>10)|0)|0,I[p]=F}o=((C+pg[r+1]|0)+F|0)+(E^e&(t^E))|0,o=o+((e>>>6|e<<26)^(e>>>11|e<<21)^(e>>>25|e<<7))|0,n=((g>>>2|g<<30)^(g>>>13|g<<19)^(g>>>22|g<<10))+(g&i^B&(g^i))|0,C=E,E=t,t=e,e=Q+o|0,Q=B,B=i,i=g,g=o+n|0}A[0]=g+A[0]|0,A[1]=i+A[1]|0,A[2]=B+A[2]|0,A[3]=Q+A[3]|0,A[4]=e+A[4]|0,A[5]=t+A[5]|0,A[6]=E+A[6]|0,A[7]=C+A[7]|0}function Qi(A,I,g,i,B,Q){Q.set(g);for(let t=0;;t+=64){let E=Math.min(64,Math.max(0,I-t)),C=0;for(;C+4<=E;C+=4){let s=t+C;B[C>>>2]=A[s]<<24|A[s+1]<<16|A[s+2]<<8|A[s+3]}for(let s=C>>>2;s<16;s++)B[s]=0;let o=0,n=24;for(;C<E;C++,n-=8)o|=A[t+C]<<n;I>=t&&E<64&&(B[C>>>2]=o|128<<n);let r=I-t<56;if(r&&(B[15]=I*8),Gg(Q,B),r)break}let e=new Uint8Array(i);for(let t=0;t<i;t+=4)Sg(e,t,Q[t>>>2]);return e}function ei(A,I,g,i){let B=!yI,Q=B?zA:new Int32Array(16),e=B?ii:new Int32Array(8);B&&(yI=!0);try{return Qi(A,I,g,i,Q,e)}finally{for(let t=0;t<16;t++)Q[t]=0;for(let t=0;t<8;t++)e[t]=0;B&&(yI=!1)}}function ti(A,I){let g=A.outputLen;return sI(A,119,(i,B)=>ei(i,B,I,g))}var uI=class extends UA{constructor(g,i){super(64,g,8,!1);f(this,"S");let B=new Int32Array(8);B.set(i),this.S=B}get(){return this.S}_cloneInto(g){return(g||(g=new this.constructor)).S.set(this.S),this._cloneIntoMeta(g)}process(g,i){for(let B=0;B<16;B++,i+=4)zA[B]=g.getInt32(i,!1);Gg(this.S,zA)}roundClean(){for(let g=0;g<16;g++)zA[g]=0}destroy(){this.destroyed=!0,this.buffer.fill(0);for(let g=0;g<8;g++)this.S[g]=0}},pI=class extends uI{constructor(){super(32,FI)}};var kg=(()=>{let A=new Uint32Array(160),I=BigInt,g=I(2),i=I(3),B=I(2**32);for(let Q=2,e=0;e<160;Q++){let t=2;for(;Q%t;)t++;if(t<Q)continue;let E=I(Q)<<I(192),C=I(Math.ceil(Math.cbrt(Q)*2**40))<<I(24),o;do o=C,C=(g*o+E/(o*o))/i;while(C<o);A[e++]=Number(o/B),A[e++]=Number(o%B)}return A})(),OA=new Uint32Array(16),ZA=new Uint32Array(16),Ci=new Int32Array(16),lI=!1;function Hg(A,I,g){let i=A[0]|0,B=A[1]|0,Q=A[2]|0,e=A[3]|0,t=A[4]|0,E=A[5]|0,C=A[6]|0,o=A[7]|0,n=A[8]|0,r=A[9]|0,s=A[10]|0,D=A[11]|0,p=A[12]|0,F=A[13]|0,l=A[14]|0,u=A[15]|0;for(let y=0;y<80;y++){let a=y&15;if(y>=16){let w=I[a+1&15],U=g[a+1&15],k=I[a+14&15],G=g[a+14&15],m=w>>>1^U<<31^w>>>8^U<<24^w>>>7,O=w<<31^U>>>1^w<<24^U>>>8^w<<25^U>>>7,Z=k>>>19^G<<13^k<<3^G>>>29^k>>>6,T=k<<13^G>>>19^k>>>29^G<<3^k<<26^G>>>6,v=g[a+9&15]+g[a]+(O>>>0)+(T>>>0);I[a]=I[a+9&15]+I[a]+m+Z+(v/2**32|0),g[a]=v}let h=n>>>14^r<<18^n>>>18^r<<14^n<<23^r>>>9,d=n<<18^r>>>14^n<<14^r>>>18^n>>>9^r<<23,S=(u>>>0)+kg[2*y+1]+g[a]+((F^r&(D^F))>>>0)+(d>>>0),N=l+kg[2*y]+I[a]+(p^n&(s^p))+h,q=i>>>28^B<<4^i<<30^B>>>2^i<<25^B>>>7,H=i<<4^B>>>28^i>>>2^B<<30^i>>>7^B<<25,K=i&Q^t&(i^Q),V=B&e^E&(B^e);l=p,u=F,p=s,F=D,s=n,D=r;let Y=(o>>>0)+S;n=C+N+(Y/2**32|0)|0,r=Y|0,C=t,o=E,t=Q,E=e,Q=i,e=B;let x=S+(H>>>0)+(V>>>0);i=N+q+K+(x/2**32|0)|0,B=x|0}let c=(A[1]>>>0)+(B>>>0);A[0]+=i+(c/2**32|0),A[1]=c,c=(A[3]>>>0)+(e>>>0),A[2]+=Q+(c/2**32|0),A[3]=c,c=(A[5]>>>0)+(E>>>0),A[4]+=t+(c/2**32|0),A[5]=c,c=(A[7]>>>0)+(o>>>0),A[6]+=C+(c/2**32|0),A[7]=c,c=(A[9]>>>0)+(r>>>0),A[8]+=n+(c/2**32|0),A[9]=c,c=(A[11]>>>0)+(D>>>0),A[10]+=s+(c/2**32|0),A[11]=c,c=(A[13]>>>0)+(F>>>0),A[12]+=p+(c/2**32|0),A[13]=c,c=(A[15]>>>0)+(u>>>0),A[14]+=l+(c/2**32|0),A[15]=c}function Ug(A,I,g){if(g+4<=I)return A[g]<<24|A[g+1]<<16|A[g+2]<<8|A[g+3];let i=0;for(let B=0;B<4&&g+B<=I;B++)i|=(g+B<I?A[g+B]:128)<<24-8*B;return i}function oi(A,I,g,i,B,Q,e){B.set(g);let t=I<112?128:256;for(let C=0;C<t;C+=128){for(let o=0;o<16;o++)Q[o]=Ug(A,I,C+o*8),e[o]=Ug(A,I,C+o*8+4);C+128===t&&(e[15]=I*8),Hg(B,Q,e)}let E=new Uint8Array(i);for(let C=0;C<i;C+=4)Sg(E,C,B[C>>>2]);return E}function Ei(A,I,g,i){let B=!lI,Q=B?Ci:new Int32Array(16),e=B?OA:new Uint32Array(16),t=B?ZA:new Uint32Array(16);B&&(lI=!0);try{return oi(A,I,g,i,Q,e,t)}finally{W(Q,e,t),B&&(lI=!1)}}function ni(A,I){let g=A.outputLen;return sI(A,239,(i,B)=>Ei(i,B,I,g))}var kI=class extends UA{constructor(g,i){super(128,g,16,!1);f(this,"S");this.S=new Int32Array(i)}get(){return this.S}_cloneInto(g){return(g||(g=new this.constructor)).S.set(this.S),this._cloneIntoMeta(g)}process(g,i){for(let B=0;B<16;B++,i+=8)OA[B]=g.getUint32(i),ZA[B]=g.getUint32(i+4);Hg(this.S,OA,ZA)}roundClean(){W(OA,ZA)}destroy(){this.destroyed=!0,W(this.buffer,this.S)}},UI=class extends kI{constructor(){super(64,DI)}};var Ng=ti(fI(()=>new pI,dI(1)),FI);var qg=ni(fI(()=>new UI,dI(3)),DI);var ri=A=>A[0]==="\u3042\u3044\u3053\u304F\u3057\u3093";function Rg(A){for(let I=0;I<A.length;I++){let g=A.charCodeAt(I);if(g>=55296&&g<=56319){if(I+1>=A.length)return!1;let i=A.charCodeAt(++I);if(i<56320||i>57343)return!1}else if(g>=56320&&g<=57343)return!1}return!0}function Mg(A){if(typeof A!="string")throw new TypeError("invalid mnemonic type: "+typeof A);if(!Rg(A))throw new TypeError("expected well-formed Unicode string");return A.normalize("NFKD")}function ci(A){let I=Mg(A),g=I.split(" ");if(![12,15,18,21,24].includes(g.length))throw new Error("Invalid mnemonic");return{nfkd:I,words:g}}function ai(A){if(iA(A),![16,20,24,28,32].includes(A.length))throw new RangeError("invalid entropy length")}var hi=A=>{let I=8-A.length/4;return Ng(A)[0]>>I<<I};function si(A){if(!Array.isArray(A)||A.length!==2048||typeof A[0]!="string")throw new TypeError("Wordlist: expected array of 2048 strings");A.forEach(I=>{if(typeof I!="string")throw new TypeError("wordlist: non-string element: "+I);if(!Rg(I))throw new TypeError("wordlist: expected well-formed Unicode string")})}function fi(A,I){si(I);let g=new Uint8Array(A.length+1);g.set(A),g[A.length]=hi(A);let i=[],B=0,Q=0;for(let e of g)B=B<<8|e,Q+=8,Q>=11&&(Q-=11,i.push(I[B>>>Q&2047]),B&=(1<<Q)-1);return i}function mg(A,I){return ai(A),fi(A,I).join(ri(I)?"\u3000":" ")}var di=A=>{if(typeof A!="string")throw new TypeError("invalid passphrase type: "+typeof A);return Mg("mnemonic"+A)};function SA(A,I=""){return lg(qg,ci(A).nfkd,di(I),{c:2048,dkLen:64})}var Jg=Object.freeze(`abandon
+ability
+able
+about
+above
+absent
+absorb
+abstract
+absurd
+abuse
+access
+accident
+account
+accuse
+achieve
+acid
+acoustic
+acquire
+across
+act
+action
+actor
+actress
+actual
+adapt
+add
+addict
+address
+adjust
+admit
+adult
+advance
+advice
+aerobic
+affair
+afford
+afraid
+again
+age
+agent
+agree
+ahead
+aim
+air
+airport
+aisle
+alarm
+album
+alcohol
+alert
+alien
+all
+alley
+allow
+almost
+alone
+alpha
+already
+also
+alter
+always
+amateur
+amazing
+among
+amount
+amused
+analyst
+anchor
+ancient
+anger
+angle
+angry
+animal
+ankle
+announce
+annual
+another
+answer
+antenna
+antique
+anxiety
+any
+apart
+apology
+appear
+apple
+approve
+april
+arch
+arctic
+area
+arena
+argue
+arm
+armed
+armor
+army
+around
+arrange
+arrest
+arrive
+arrow
+art
+artefact
+artist
+artwork
+ask
+aspect
+assault
+asset
+assist
+assume
+asthma
+athlete
+atom
+attack
+attend
+attitude
+attract
+auction
+audit
+august
+aunt
+author
+auto
+autumn
+average
+avocado
+avoid
+awake
+aware
+away
+awesome
+awful
+awkward
+axis
+baby
+bachelor
+bacon
+badge
+bag
+balance
+balcony
+ball
+bamboo
+banana
+banner
+bar
+barely
+bargain
+barrel
+base
+basic
+basket
+battle
+beach
+bean
+beauty
+because
+become
+beef
+before
+begin
+behave
+behind
+believe
+below
+belt
+bench
+benefit
+best
+betray
+better
+between
+beyond
+bicycle
+bid
+bike
+bind
+biology
+bird
+birth
+bitter
+black
+blade
+blame
+blanket
+blast
+bleak
+bless
+blind
+blood
+blossom
+blouse
+blue
+blur
+blush
+board
+boat
+body
+boil
+bomb
+bone
+bonus
+book
+boost
+border
+boring
+borrow
+boss
+bottom
+bounce
+box
+boy
+bracket
+brain
+brand
+brass
+brave
+bread
+breeze
+brick
+bridge
+brief
+bright
+bring
+brisk
+broccoli
+broken
+bronze
+broom
+brother
+brown
+brush
+bubble
+buddy
+budget
+buffalo
+build
+bulb
+bulk
+bullet
+bundle
+bunker
+burden
+burger
+burst
+bus
+business
+busy
+butter
+buyer
+buzz
+cabbage
+cabin
+cable
+cactus
+cage
+cake
+call
+calm
+camera
+camp
+can
+canal
+cancel
+candy
+cannon
+canoe
+canvas
+canyon
+capable
+capital
+captain
+car
+carbon
+card
+cargo
+carpet
+carry
+cart
+case
+cash
+casino
+castle
+casual
+cat
+catalog
+catch
+category
+cattle
+caught
+cause
+caution
+cave
+ceiling
+celery
+cement
+census
+century
+cereal
+certain
+chair
+chalk
+champion
+change
+chaos
+chapter
+charge
+chase
+chat
+cheap
+check
+cheese
+chef
+cherry
+chest
+chicken
+chief
+child
+chimney
+choice
+choose
+chronic
+chuckle
+chunk
+churn
+cigar
+cinnamon
+circle
+citizen
+city
+civil
+claim
+clap
+clarify
+claw
+clay
+clean
+clerk
+clever
+click
+client
+cliff
+climb
+clinic
+clip
+clock
+clog
+close
+cloth
+cloud
+clown
+club
+clump
+cluster
+clutch
+coach
+coast
+coconut
+code
+coffee
+coil
+coin
+collect
+color
+column
+combine
+come
+comfort
+comic
+common
+company
+concert
+conduct
+confirm
+congress
+connect
+consider
+control
+convince
+cook
+cool
+copper
+copy
+coral
+core
+corn
+correct
+cost
+cotton
+couch
+country
+couple
+course
+cousin
+cover
+coyote
+crack
+cradle
+craft
+cram
+crane
+crash
+crater
+crawl
+crazy
+cream
+credit
+creek
+crew
+cricket
+crime
+crisp
+critic
+crop
+cross
+crouch
+crowd
+crucial
+cruel
+cruise
+crumble
+crunch
+crush
+cry
+crystal
+cube
+culture
+cup
+cupboard
+curious
+current
+curtain
+curve
+cushion
+custom
+cute
+cycle
+dad
+damage
+damp
+dance
+danger
+daring
+dash
+daughter
+dawn
+day
+deal
+debate
+debris
+decade
+december
+decide
+decline
+decorate
+decrease
+deer
+defense
+define
+defy
+degree
+delay
+deliver
+demand
+demise
+denial
+dentist
+deny
+depart
+depend
+deposit
+depth
+deputy
+derive
+describe
+desert
+design
+desk
+despair
+destroy
+detail
+detect
+develop
+device
+devote
+diagram
+dial
+diamond
+diary
+dice
+diesel
+diet
+differ
+digital
+dignity
+dilemma
+dinner
+dinosaur
+direct
+dirt
+disagree
+discover
+disease
+dish
+dismiss
+disorder
+display
+distance
+divert
+divide
+divorce
+dizzy
+doctor
+document
+dog
+doll
+dolphin
+domain
+donate
+donkey
+donor
+door
+dose
+double
+dove
+draft
+dragon
+drama
+drastic
+draw
+dream
+dress
+drift
+drill
+drink
+drip
+drive
+drop
+drum
+dry
+duck
+dumb
+dune
+during
+dust
+dutch
+duty
+dwarf
+dynamic
+eager
+eagle
+early
+earn
+earth
+easily
+east
+easy
+echo
+ecology
+economy
+edge
+edit
+educate
+effort
+egg
+eight
+either
+elbow
+elder
+electric
+elegant
+element
+elephant
+elevator
+elite
+else
+embark
+embody
+embrace
+emerge
+emotion
+employ
+empower
+empty
+enable
+enact
+end
+endless
+endorse
+enemy
+energy
+enforce
+engage
+engine
+enhance
+enjoy
+enlist
+enough
+enrich
+enroll
+ensure
+enter
+entire
+entry
+envelope
+episode
+equal
+equip
+era
+erase
+erode
+erosion
+error
+erupt
+escape
+essay
+essence
+estate
+eternal
+ethics
+evidence
+evil
+evoke
+evolve
+exact
+example
+excess
+exchange
+excite
+exclude
+excuse
+execute
+exercise
+exhaust
+exhibit
+exile
+exist
+exit
+exotic
+expand
+expect
+expire
+explain
+expose
+express
+extend
+extra
+eye
+eyebrow
+fabric
+face
+faculty
+fade
+faint
+faith
+fall
+false
+fame
+family
+famous
+fan
+fancy
+fantasy
+farm
+fashion
+fat
+fatal
+father
+fatigue
+fault
+favorite
+feature
+february
+federal
+fee
+feed
+feel
+female
+fence
+festival
+fetch
+fever
+few
+fiber
+fiction
+field
+figure
+file
+film
+filter
+final
+find
+fine
+finger
+finish
+fire
+firm
+first
+fiscal
+fish
+fit
+fitness
+fix
+flag
+flame
+flash
+flat
+flavor
+flee
+flight
+flip
+float
+flock
+floor
+flower
+fluid
+flush
+fly
+foam
+focus
+fog
+foil
+fold
+follow
+food
+foot
+force
+forest
+forget
+fork
+fortune
+forum
+forward
+fossil
+foster
+found
+fox
+fragile
+frame
+frequent
+fresh
+friend
+fringe
+frog
+front
+frost
+frown
+frozen
+fruit
+fuel
+fun
+funny
+furnace
+fury
+future
+gadget
+gain
+galaxy
+gallery
+game
+gap
+garage
+garbage
+garden
+garlic
+garment
+gas
+gasp
+gate
+gather
+gauge
+gaze
+general
+genius
+genre
+gentle
+genuine
+gesture
+ghost
+giant
+gift
+giggle
+ginger
+giraffe
+girl
+give
+glad
+glance
+glare
+glass
+glide
+glimpse
+globe
+gloom
+glory
+glove
+glow
+glue
+goat
+goddess
+gold
+good
+goose
+gorilla
+gospel
+gossip
+govern
+gown
+grab
+grace
+grain
+grant
+grape
+grass
+gravity
+great
+green
+grid
+grief
+grit
+grocery
+group
+grow
+grunt
+guard
+guess
+guide
+guilt
+guitar
+gun
+gym
+habit
+hair
+half
+hammer
+hamster
+hand
+happy
+harbor
+hard
+harsh
+harvest
+hat
+have
+hawk
+hazard
+head
+health
+heart
+heavy
+hedgehog
+height
+hello
+helmet
+help
+hen
+hero
+hidden
+high
+hill
+hint
+hip
+hire
+history
+hobby
+hockey
+hold
+hole
+holiday
+hollow
+home
+honey
+hood
+hope
+horn
+horror
+horse
+hospital
+host
+hotel
+hour
+hover
+hub
+huge
+human
+humble
+humor
+hundred
+hungry
+hunt
+hurdle
+hurry
+hurt
+husband
+hybrid
+ice
+icon
+idea
+identify
+idle
+ignore
+ill
+illegal
+illness
+image
+imitate
+immense
+immune
+impact
+impose
+improve
+impulse
+inch
+include
+income
+increase
+index
+indicate
+indoor
+industry
+infant
+inflict
+inform
+inhale
+inherit
+initial
+inject
+injury
+inmate
+inner
+innocent
+input
+inquiry
+insane
+insect
+inside
+inspire
+install
+intact
+interest
+into
+invest
+invite
+involve
+iron
+island
+isolate
+issue
+item
+ivory
+jacket
+jaguar
+jar
+jazz
+jealous
+jeans
+jelly
+jewel
+job
+join
+joke
+journey
+joy
+judge
+juice
+jump
+jungle
+junior
+junk
+just
+kangaroo
+keen
+keep
+ketchup
+key
+kick
+kid
+kidney
+kind
+kingdom
+kiss
+kit
+kitchen
+kite
+kitten
+kiwi
+knee
+knife
+knock
+know
+lab
+label
+labor
+ladder
+lady
+lake
+lamp
+language
+laptop
+large
+later
+latin
+laugh
+laundry
+lava
+law
+lawn
+lawsuit
+layer
+lazy
+leader
+leaf
+learn
+leave
+lecture
+left
+leg
+legal
+legend
+leisure
+lemon
+lend
+length
+lens
+leopard
+lesson
+letter
+level
+liar
+liberty
+library
+license
+life
+lift
+light
+like
+limb
+limit
+link
+lion
+liquid
+list
+little
+live
+lizard
+load
+loan
+lobster
+local
+lock
+logic
+lonely
+long
+loop
+lottery
+loud
+lounge
+love
+loyal
+lucky
+luggage
+lumber
+lunar
+lunch
+luxury
+lyrics
+machine
+mad
+magic
+magnet
+maid
+mail
+main
+major
+make
+mammal
+man
+manage
+mandate
+mango
+mansion
+manual
+maple
+marble
+march
+margin
+marine
+market
+marriage
+mask
+mass
+master
+match
+material
+math
+matrix
+matter
+maximum
+maze
+meadow
+mean
+measure
+meat
+mechanic
+medal
+media
+melody
+melt
+member
+memory
+mention
+menu
+mercy
+merge
+merit
+merry
+mesh
+message
+metal
+method
+middle
+midnight
+milk
+million
+mimic
+mind
+minimum
+minor
+minute
+miracle
+mirror
+misery
+miss
+mistake
+mix
+mixed
+mixture
+mobile
+model
+modify
+mom
+moment
+monitor
+monkey
+monster
+month
+moon
+moral
+more
+morning
+mosquito
+mother
+motion
+motor
+mountain
+mouse
+move
+movie
+much
+muffin
+mule
+multiply
+muscle
+museum
+mushroom
+music
+must
+mutual
+myself
+mystery
+myth
+naive
+name
+napkin
+narrow
+nasty
+nation
+nature
+near
+neck
+need
+negative
+neglect
+neither
+nephew
+nerve
+nest
+net
+network
+neutral
+never
+news
+next
+nice
+night
+noble
+noise
+nominee
+noodle
+normal
+north
+nose
+notable
+note
+nothing
+notice
+novel
+now
+nuclear
+number
+nurse
+nut
+oak
+obey
+object
+oblige
+obscure
+observe
+obtain
+obvious
+occur
+ocean
+october
+odor
+off
+offer
+office
+often
+oil
+okay
+old
+olive
+olympic
+omit
+once
+one
+onion
+online
+only
+open
+opera
+opinion
+oppose
+option
+orange
+orbit
+orchard
+order
+ordinary
+organ
+orient
+original
+orphan
+ostrich
+other
+outdoor
+outer
+output
+outside
+oval
+oven
+over
+own
+owner
+oxygen
+oyster
+ozone
+pact
+paddle
+page
+pair
+palace
+palm
+panda
+panel
+panic
+panther
+paper
+parade
+parent
+park
+parrot
+party
+pass
+patch
+path
+patient
+patrol
+pattern
+pause
+pave
+payment
+peace
+peanut
+pear
+peasant
+pelican
+pen
+penalty
+pencil
+people
+pepper
+perfect
+permit
+person
+pet
+phone
+photo
+phrase
+physical
+piano
+picnic
+picture
+piece
+pig
+pigeon
+pill
+pilot
+pink
+pioneer
+pipe
+pistol
+pitch
+pizza
+place
+planet
+plastic
+plate
+play
+please
+pledge
+pluck
+plug
+plunge
+poem
+poet
+point
+polar
+pole
+police
+pond
+pony
+pool
+popular
+portion
+position
+possible
+post
+potato
+pottery
+poverty
+powder
+power
+practice
+praise
+predict
+prefer
+prepare
+present
+pretty
+prevent
+price
+pride
+primary
+print
+priority
+prison
+private
+prize
+problem
+process
+produce
+profit
+program
+project
+promote
+proof
+property
+prosper
+protect
+proud
+provide
+public
+pudding
+pull
+pulp
+pulse
+pumpkin
+punch
+pupil
+puppy
+purchase
+purity
+purpose
+purse
+push
+put
+puzzle
+pyramid
+quality
+quantum
+quarter
+question
+quick
+quit
+quiz
+quote
+rabbit
+raccoon
+race
+rack
+radar
+radio
+rail
+rain
+raise
+rally
+ramp
+ranch
+random
+range
+rapid
+rare
+rate
+rather
+raven
+raw
+razor
+ready
+real
+reason
+rebel
+rebuild
+recall
+receive
+recipe
+record
+recycle
+reduce
+reflect
+reform
+refuse
+region
+regret
+regular
+reject
+relax
+release
+relief
+rely
+remain
+remember
+remind
+remove
+render
+renew
+rent
+reopen
+repair
+repeat
+replace
+report
+require
+rescue
+resemble
+resist
+resource
+response
+result
+retire
+retreat
+return
+reunion
+reveal
+review
+reward
+rhythm
+rib
+ribbon
+rice
+rich
+ride
+ridge
+rifle
+right
+rigid
+ring
+riot
+ripple
+risk
+ritual
+rival
+river
+road
+roast
+robot
+robust
+rocket
+romance
+roof
+rookie
+room
+rose
+rotate
+rough
+round
+route
+royal
+rubber
+rude
+rug
+rule
+run
+runway
+rural
+sad
+saddle
+sadness
+safe
+sail
+salad
+salmon
+salon
+salt
+salute
+same
+sample
+sand
+satisfy
+satoshi
+sauce
+sausage
+save
+say
+scale
+scan
+scare
+scatter
+scene
+scheme
+school
+science
+scissors
+scorpion
+scout
+scrap
+screen
+script
+scrub
+sea
+search
+season
+seat
+second
+secret
+section
+security
+seed
+seek
+segment
+select
+sell
+seminar
+senior
+sense
+sentence
+series
+service
+session
+settle
+setup
+seven
+shadow
+shaft
+shallow
+share
+shed
+shell
+sheriff
+shield
+shift
+shine
+ship
+shiver
+shock
+shoe
+shoot
+shop
+short
+shoulder
+shove
+shrimp
+shrug
+shuffle
+shy
+sibling
+sick
+side
+siege
+sight
+sign
+silent
+silk
+silly
+silver
+similar
+simple
+since
+sing
+siren
+sister
+situate
+six
+size
+skate
+sketch
+ski
+skill
+skin
+skirt
+skull
+slab
+slam
+sleep
+slender
+slice
+slide
+slight
+slim
+slogan
+slot
+slow
+slush
+small
+smart
+smile
+smoke
+smooth
+snack
+snake
+snap
+sniff
+snow
+soap
+soccer
+social
+sock
+soda
+soft
+solar
+soldier
+solid
+solution
+solve
+someone
+song
+soon
+sorry
+sort
+soul
+sound
+soup
+source
+south
+space
+spare
+spatial
+spawn
+speak
+special
+speed
+spell
+spend
+sphere
+spice
+spider
+spike
+spin
+spirit
+split
+spoil
+sponsor
+spoon
+sport
+spot
+spray
+spread
+spring
+spy
+square
+squeeze
+squirrel
+stable
+stadium
+staff
+stage
+stairs
+stamp
+stand
+start
+state
+stay
+steak
+steel
+stem
+step
+stereo
+stick
+still
+sting
+stock
+stomach
+stone
+stool
+story
+stove
+strategy
+street
+strike
+strong
+struggle
+student
+stuff
+stumble
+style
+subject
+submit
+subway
+success
+such
+sudden
+suffer
+sugar
+suggest
+suit
+summer
+sun
+sunny
+sunset
+super
+supply
+supreme
+sure
+surface
+surge
+surprise
+surround
+survey
+suspect
+sustain
+swallow
+swamp
+swap
+swarm
+swear
+sweet
+swift
+swim
+swing
+switch
+sword
+symbol
+symptom
+syrup
+system
+table
+tackle
+tag
+tail
+talent
+talk
+tank
+tape
+target
+task
+taste
+tattoo
+taxi
+teach
+team
+tell
+ten
+tenant
+tennis
+tent
+term
+test
+text
+thank
+that
+theme
+then
+theory
+there
+they
+thing
+this
+thought
+three
+thrive
+throw
+thumb
+thunder
+ticket
+tide
+tiger
+tilt
+timber
+time
+tiny
+tip
+tired
+tissue
+title
+toast
+tobacco
+today
+toddler
+toe
+together
+toilet
+token
+tomato
+tomorrow
+tone
+tongue
+tonight
+tool
+tooth
+top
+topic
+topple
+torch
+tornado
+tortoise
+toss
+total
+tourist
+toward
+tower
+town
+toy
+track
+trade
+traffic
+tragic
+train
+transfer
+trap
+trash
+travel
+tray
+treat
+tree
+trend
+trial
+tribe
+trick
+trigger
+trim
+trip
+trophy
+trouble
+truck
+true
+truly
+trumpet
+trust
+truth
+try
+tube
+tuition
+tumble
+tuna
+tunnel
+turkey
+turn
+turtle
+twelve
+twenty
+twice
+twin
+twist
+two
+type
+typical
+ugly
+umbrella
+unable
+unaware
+uncle
+uncover
+under
+undo
+unfair
+unfold
+unhappy
+uniform
+unique
+unit
+universe
+unknown
+unlock
+until
+unusual
+unveil
+update
+upgrade
+uphold
+upon
+upper
+upset
+urban
+urge
+usage
+use
+used
+useful
+useless
+usual
+utility
+vacant
+vacuum
+vague
+valid
+valley
+valve
+van
+vanish
+vapor
+various
+vast
+vault
+vehicle
+velvet
+vendor
+venture
+venue
+verb
+verify
+version
+very
+vessel
+veteran
+viable
+vibrant
+vicious
+victory
+video
+view
+village
+vintage
+violin
+virtual
+virus
+visa
+visit
+visual
+vital
+vivid
+vocal
+voice
+void
+volcano
+volume
+vote
+voyage
+wage
+wagon
+wait
+walk
+wall
+walnut
+want
+warfare
+warm
+warrior
+wash
+wasp
+waste
+water
+wave
+way
+wealth
+weapon
+wear
+weasel
+weather
+web
+wedding
+weekend
+weird
+welcome
+west
+wet
+whale
+what
+wheat
+wheel
+when
+where
+whip
+whisper
+wide
+width
+wife
+wild
+will
+win
+window
+wine
+wing
+wink
+winner
+winter
+wire
+wisdom
+wise
+wish
+witness
+wolf
+woman
+wonder
+wood
+wool
+word
+work
+world
+worry
+worth
+wrap
+wreck
+wrestle
+wrist
+write
+wrong
+yard
+year
+yellow
+you
+young
+youth
+zebra
+zero
+zone
+zoo`.split(`
+`));function vA(A){return A instanceof Uint8Array||ArrayBuffer.isView(A)&&A.constructor.name==="Uint8Array"&&"BYTES_PER_ELEMENT"in A&&A.BYTES_PER_ELEMENT===1}var GA=A=>A?`"${A}" `:"";function j(A,I=""){if(typeof A!="number")throw new TypeError(GA(I)+"expected number, got "+typeof A);if(!Number.isSafeInteger(A)||A<0)throw new RangeError(GA(I)+"expected integer >= 0, got "+A);return A}function PA(A,I="outputLen"){if(j(A,I),A>=2**29)throw new RangeError(GA(I)+"expected fewer than 2^29 bytes");return A}function Yg(A,I=""){if(typeof A!="boolean")throw new TypeError(GA(I)+"expected boolean, got type="+typeof A);return A}function _(A,I,g=""){if(vA(A)&&(I===void 0||A.length===I))return A;I!==void 0&&j(I,"length");let i=vA(A),B=I!==void 0?` of length ${I}`:"",Q=i?`length=${A.length}`:`type=${typeof A}`,e=GA(g)+"expected Uint8Array"+B+", got "+Q;throw i?new RangeError(e):new TypeError(e)}function xg(A){if(typeof A!="function"||typeof A.create!="function")throw new TypeError("expected hash wrapped by utils.createHasher");if(Object.prototype.hasOwnProperty.call(A,"tupleMode")&&A.tupleMode)throw new TypeError("expected a byte-stream hash");if(j(A.outputLen),j(A.blockLen),A.outputLen<1||A.blockLen<1)throw new Error("hash blockLen / outputLen must be >= 1")}function EA(A,I=!0){if(I!==!0&&I!==!1)throw new TypeError('"checkFinished" expected boolean, got type='+typeof I);if(A.destroyed)throw new Error("hash was destroyed");if(I&&A.finished)throw new Error("digest() was already called")}function WA(A,I){_(A,void 0,"output");let g=I.outputLen;if(!(A.length>=g))throw new RangeError('"output" expected length >= '+g)}function QA(...A){for(let I=0;I<A.length;I++)A[I].fill(0)}function SI(A){return new DataView(A.buffer,A.byteOffset,A.byteLength)}var bg=typeof Uint8Array.from([]).toHex=="function"&&typeof Uint8Array.fromHex=="function",wi=Array.from({length:256},(A,I)=>I.toString(16).padStart(2,"0"));function TA(A){if(_(A),bg)return A.toHex();let I=[],g="";for(let i of A)I.push(wi[i]),I.length===4096&&(g+=I.join(""),I.length=0);return g+I.join("")}function Kg(A){return A>=48&&A<=57?A-48:A>=65&&A<=70?A-55:A>=97&&A<=102?A-87:void 0}function jA(A){if(typeof A!="string")throw new TypeError("hex string expected, got "+typeof A);if(bg)try{return Uint8Array.fromHex(A)}catch(B){throw B instanceof SyntaxError?new RangeError(B.message):B}let I=A.length,g=I/2;if(I%2)throw new RangeError("hex string expected, got unpadded hex of length "+I);let i=new Uint8Array(g);for(let B=0,Q=0;B<g;B++,Q+=2){let e=Kg(A.charCodeAt(Q)),t=Kg(A.charCodeAt(Q+1));if(e===void 0||t===void 0){let E=A[Q]+A[Q+1];throw new RangeError('hex string expected, got non-hex character "'+E+'" at index '+Q)}i[B]=e*16+t}return i}function GI(...A){let I=0;for(let i=0;i<A.length;i++){let B=A[i];_(B),I+=B.length}let g=new Uint8Array(I);for(let i=0,B=0;i<A.length;i++){let Q=A[i];g.set(Q,B),B+=Q.length}return g}function Vg(A,I){try{return PA(A.outputLen),A.update(I).digest()}catch(g){throw A.destroy(),g}}function Xg(A){let I;try{return I=new Uint8Array(PA(A.outputLen)),A.digestInto(I),I}catch(g){throw I&&QA(I),A.destroy(),g}}function HI(A,I,g,i=!1){let B=Uint8Array.prototype,Q=Object.getPrototypeOf,e=ArrayBuffer.isView,t=Object.prototype.hasOwnProperty,E=Object.getOwnPropertyDescriptor(Q(B),Symbol.toStringTag).get;return Object.freeze(Object.assign((o,n)=>i&&n!==void 0||!e(o)||Q(o)!==B||E.call(o)!=="Uint8Array"||t.call(o,"length")||t.call(o,"buffer")||t.call(o,"byteOffset")||t.call(o,"byteLength")||o.length>I?A(o,n):g(o,o.length),A))}function Fi(A,I,g){let i=I(void 0);return A.outputLen=i.outputLen,A.blockLen=i.blockLen,A.canXOF=i.canXOF,A.create=B=>I(B),g&&Object.assign(A,g),Object.freeze(A)}function NI(A,I){return Fi((i,B)=>{let Q=A(B);try{return Q.update(i).digest()}catch(e){throw Q.destroy(),e}},A,I)}function Lg(A=32){j(A,"bytesLength");let I=typeof globalThis=="object"?globalThis.crypto:null;if(typeof I?.getRandomValues!="function")throw new Error("crypto.getRandomValues must be defined");if(A>65536)throw new RangeError(`"bytesLength" expected <= 65536, got ${A}`);return I.getRandomValues(new Uint8Array(A))}var qI=A=>({oid:Uint8Array.from([6,9,96,134,72,1,101,3,4,2,A])});var _A=class{constructor(I,g){f(this,"oHash");f(this,"iHash");f(this,"blockLen");f(this,"outputLen");f(this,"canXOF",!1);f(this,"finished",!1);f(this,"destroyed",!1);if(xg(I),_(g,void 0,"key"),this.iHash=I.create(),typeof this.iHash.update!="function")throw new Error("expected Hash instance");this.blockLen=this.iHash.blockLen,this.outputLen=this.iHash.outputLen;let i=this.blockLen,B=new Uint8Array(i),Q,e;try{if(g.length>i){let t=I.create();try{Q=new Uint8Array(PA(t.outputLen)),t.update(g).digestInto(Q)}finally{t.destroy()}}B.set(Q??g);for(let t=0;t<B.length;t++)B[t]^=54;this.iHash.update(B),this.oHash=e=I.create();for(let t=0;t<B.length;t++)B[t]^=106;e.update(B)}catch(t){throw this.iHash.destroy(),e?.destroy(),t}finally{QA(B),Q&&QA(Q)}}update(I){return EA(this),this.iHash.update(I),this}digestInto(I){EA(this),WA(I,this),this.finished=!0;let g=I.subarray(0,this.outputLen);this.iHash.digestInto(g),this.oHash.update(g),this.oHash.digestInto(g),this.destroy()}digest(){return EA(this),Xg(this)}_cloneInto(I){let g=I;I||(I=Object.create(Object.getPrototypeOf(this),{}));let{oHash:i,iHash:B,finished:Q,destroyed:e,blockLen:t,outputLen:E,canXOF:C}=this;return I=I,I.finished=Q,I.destroyed=e,I.blockLen=t,I.outputLen=E,I.canXOF=C,I.oHash=i._cloneInto(g?.oHash),I.iHash=B._cloneInto(g?.iHash),I}clone(){return this._cloneInto()}destroy(){this.destroyed=!0,this.oHash.destroy(),this.iHash.destroy()}},zg=(()=>{let A=((I,g,i)=>Vg(new _A(I,g),i));return A.create=(I,g)=>new _A(I,g),A})();var Di=A=>A/2**32|0,yi=A=>A>>>0;function Og(A,I,g,i){let B=Di(g),Q=yi(g);A.setUint32(I,i?Q:B,i),A.setUint32(I+4,i?B:Q,i)}var HA=class{constructor(I,g,i,B){f(this,"blockLen");f(this,"outputLen");f(this,"canXOF",!1);f(this,"padOffset");f(this,"isLE");f(this,"buffer");f(this,"view");f(this,"finished",!1);f(this,"length",0);f(this,"pos",0);f(this,"destroyed",!1);j(I,"blockLen"),j(g,"outputLen"),j(i,"padOffset"),Yg(B,"isLE"),this.blockLen=I,this.outputLen=g,this.padOffset=i,this.isLE=B,this.buffer=new Uint8Array(I),this.view=SI(this.buffer)}update(I){EA(this),_(I);let{view:g,buffer:i,blockLen:B}=this,Q=I.length,e=!1;for(let t=0;t<Q;){let E=Math.min(B-this.pos,Q-t);if(E===B){if(Q-t<2*B&&I.byteLength-t>=B){i.set(Q===B?I:I.subarray(t,t+B)),this.process(g,0),i.fill(0),t+=B,e=!0;continue}let C=SI(I);for(;B<=Q-t;t+=B)this.process(C,t);e=!0;continue}i.set(t===0&&E===Q?I:I.subarray(t,t+E),this.pos),this.pos+=E,t+=E,this.pos===B&&(this.process(g,0),this.pos=0,e=!0)}return this.length+=I.length,e&&this.roundClean(),this}digestInto(I){EA(this),WA(I,this),this.finished=!0;let{buffer:g,view:i,blockLen:B,isLE:Q}=this,{pos:e}=this;g[e++]=128,g.fill(0,e),this.padOffset>B-e&&(this.process(i,0),g.fill(0)),Og(i,B-8,this.length*8,Q),this.process(i,0),this.roundClean();let t=this.outputLen,E=t/4,C=this.get();if(t%4||E>C.length)throw new Error("invalid outputLen");for(let o=0,n=0;o<E;o++,n+=4){let r=C[o];Q?(I[n]=r,I[n+1]=r>>>8,I[n+2]=r>>>16,I[n+3]=r>>>24):(I[n]=r>>>24,I[n+1]=r>>>16,I[n+2]=r>>>8,I[n+3]=r)}}digest(){let{buffer:I,outputLen:g}=this;this.digestInto(I);let i=I.slice(0,g);return this.destroy(),i}_cloneIntoMeta(I){let{buffer:g,length:i,finished:B,destroyed:Q,pos:e}=this;return I.destroyed=Q,I.finished=B,I.length=i,I.pos=e,e&&I.buffer.set(g),I}clone(){return this._cloneInto()}};function RI(A,I,g){let i=0;for(let B=2,Q=0;Q<A.length;B++){let e=2;for(;B%e;)e++;if(e===B){let t=I(B)%1*4294967296|0;A[Q++]=t,i=(i<<5)-i+t|0}}if(i!==g)throw new Error("invalid SHA2 constants");return A}var MI=RI(new Uint32Array(8),Math.sqrt,-1516613119);var mI=Uint32Array.from([1779033703,4089235720,3144134277,2227873595,1013904242,4271175723,2773480762,1595750129,1359893119,2917565137,2600822924,725511199,528734635,4215389547,1541459225,327033209]);var Zg=RI(new Int32Array(64),Math.cbrt,-366505483),$A=new Int32Array(new ArrayBuffer(64)),JI=!1;function Wg(A,I,g){A[I]=g>>>24,A[I+1]=g>>>16,A[I+2]=g>>>8,A[I+3]=g}var li=new Int32Array(8);function Tg(A,I){let g=A[0],i=A[1],B=A[2],Q=A[3],e=A[4],t=A[5],E=A[6],C=A[7],o=0,n=0;for(let r=0;r<64;r+=2){let s=r&15,D=I[s];if(r>=16){let l=I[s+1&15],u=I[s+14&15];D=(D+((l>>>7|l<<25)^(l>>>18|l<<14)^l>>>3)|0)+(I[s+9&15]+((u>>>17|u<<15)^(u>>>19|u<<13)^u>>>10)|0)|0,I[s]=D}o=((C+Zg[r]|0)+D|0)+(E^e&(t^E))|0,o=o+((e>>>6|e<<26)^(e>>>11|e<<21)^(e>>>25|e<<7))|0,n=((g>>>2|g<<30)^(g>>>13|g<<19)^(g>>>22|g<<10))+(g&i^B&(g^i))|0,C=E,E=t,t=e,e=Q+o|0,Q=B,B=i,i=g,g=o+n|0;let p=r+1&15,F=I[p];if(r>=16){let l=I[p+1&15],u=I[p+14&15];F=(F+((l>>>7|l<<25)^(l>>>18|l<<14)^l>>>3)|0)+(I[p+9&15]+((u>>>17|u<<15)^(u>>>19|u<<13)^u>>>10)|0)|0,I[p]=F}o=((C+Zg[r+1]|0)+F|0)+(E^e&(t^E))|0,o=o+((e>>>6|e<<26)^(e>>>11|e<<21)^(e>>>25|e<<7))|0,n=((g>>>2|g<<30)^(g>>>13|g<<19)^(g>>>22|g<<10))+(g&i^B&(g^i))|0,C=E,E=t,t=e,e=Q+o|0,Q=B,B=i,i=g,g=o+n|0}A[0]=g+A[0]|0,A[1]=i+A[1]|0,A[2]=B+A[2]|0,A[3]=Q+A[3]|0,A[4]=e+A[4]|0,A[5]=t+A[5]|0,A[6]=E+A[6]|0,A[7]=C+A[7]|0}function ui(A,I,g,i,B,Q){Q.set(g);for(let t=0;;t+=64){let E=Math.min(64,Math.max(0,I-t)),C=0;for(;C+4<=E;C+=4){let s=t+C;B[C>>>2]=A[s]<<24|A[s+1]<<16|A[s+2]<<8|A[s+3]}for(let s=C>>>2;s<16;s++)B[s]=0;let o=0,n=24;for(;C<E;C++,n-=8)o|=A[t+C]<<n;I>=t&&E<64&&(B[C>>>2]=o|128<<n);let r=I-t<56;if(r&&(B[15]=I*8),Tg(Q,B),r)break}let e=new Uint8Array(i);for(let t=0;t<i;t+=4)Wg(e,t,Q[t>>>2]);return e}function pi(A,I,g,i){let B=!JI,Q=B?$A:new Int32Array(16),e=B?li:new Int32Array(8);B&&(JI=!0);try{return ui(A,I,g,i,Q,e)}finally{for(let t=0;t<16;t++)Q[t]=0;for(let t=0;t<8;t++)e[t]=0;B&&(JI=!1)}}function ki(A,I){let g=A.outputLen;return HI(A,119,(i,B)=>pi(i,B,I,g))}var YI=class extends HA{constructor(g,i){super(64,g,8,!1);f(this,"S");let B=new Int32Array(8);B.set(i),this.S=B}get(){return this.S}_cloneInto(g){return(g||(g=new this.constructor)).S.set(this.S),this._cloneIntoMeta(g)}process(g,i){for(let B=0;B<16;B++,i+=4)$A[B]=g.getInt32(i,!1);Tg(this.S,$A)}roundClean(){for(let g=0;g<16;g++)$A[g]=0}destroy(){this.destroyed=!0,this.buffer.fill(0);for(let g=0;g<8;g++)this.S[g]=0}},xI=class extends YI{constructor(){super(32,MI)}};var vg=(()=>{let A=new Uint32Array(160),I=BigInt,g=I(2),i=I(3),B=I(2**32);for(let Q=2,e=0;e<160;Q++){let t=2;for(;Q%t;)t++;if(t<Q)continue;let E=I(Q)<<I(192),C=I(Math.ceil(Math.cbrt(Q)*2**40))<<I(24),o;do o=C,C=(g*o+E/(o*o))/i;while(C<o);A[e++]=Number(o/B),A[e++]=Number(o%B)}return A})(),AI=new Uint32Array(16),II=new Uint32Array(16),Ui=new Int32Array(16),KI=!1;function jg(A,I,g){let i=A[0]|0,B=A[1]|0,Q=A[2]|0,e=A[3]|0,t=A[4]|0,E=A[5]|0,C=A[6]|0,o=A[7]|0,n=A[8]|0,r=A[9]|0,s=A[10]|0,D=A[11]|0,p=A[12]|0,F=A[13]|0,l=A[14]|0,u=A[15]|0;for(let y=0;y<80;y++){let a=y&15;if(y>=16){let w=I[a+1&15],U=g[a+1&15],k=I[a+14&15],G=g[a+14&15],m=w>>>1^U<<31^w>>>8^U<<24^w>>>7,O=w<<31^U>>>1^w<<24^U>>>8^w<<25^U>>>7,Z=k>>>19^G<<13^k<<3^G>>>29^k>>>6,T=k<<13^G>>>19^k>>>29^G<<3^k<<26^G>>>6,v=g[a+9&15]+g[a]+(O>>>0)+(T>>>0);I[a]=I[a+9&15]+I[a]+m+Z+(v/2**32|0),g[a]=v}let h=n>>>14^r<<18^n>>>18^r<<14^n<<23^r>>>9,d=n<<18^r>>>14^n<<14^r>>>18^n>>>9^r<<23,S=(u>>>0)+vg[2*y+1]+g[a]+((F^r&(D^F))>>>0)+(d>>>0),N=l+vg[2*y]+I[a]+(p^n&(s^p))+h,q=i>>>28^B<<4^i<<30^B>>>2^i<<25^B>>>7,H=i<<4^B>>>28^i>>>2^B<<30^i>>>7^B<<25,K=i&Q^t&(i^Q),V=B&e^E&(B^e);l=p,u=F,p=s,F=D,s=n,D=r;let Y=(o>>>0)+S;n=C+N+(Y/2**32|0)|0,r=Y|0,C=t,o=E,t=Q,E=e,Q=i,e=B;let x=S+(H>>>0)+(V>>>0);i=N+q+K+(x/2**32|0)|0,B=x|0}let c=(A[1]>>>0)+(B>>>0);A[0]+=i+(c/2**32|0),A[1]=c,c=(A[3]>>>0)+(e>>>0),A[2]+=Q+(c/2**32|0),A[3]=c,c=(A[5]>>>0)+(E>>>0),A[4]+=t+(c/2**32|0),A[5]=c,c=(A[7]>>>0)+(o>>>0),A[6]+=C+(c/2**32|0),A[7]=c,c=(A[9]>>>0)+(r>>>0),A[8]+=n+(c/2**32|0),A[9]=c,c=(A[11]>>>0)+(D>>>0),A[10]+=s+(c/2**32|0),A[11]=c,c=(A[13]>>>0)+(F>>>0),A[12]+=p+(c/2**32|0),A[13]=c,c=(A[15]>>>0)+(u>>>0),A[14]+=l+(c/2**32|0),A[15]=c}function Pg(A,I,g){if(g+4<=I)return A[g]<<24|A[g+1]<<16|A[g+2]<<8|A[g+3];let i=0;for(let B=0;B<4&&g+B<=I;B++)i|=(g+B<I?A[g+B]:128)<<24-8*B;return i}function Si(A,I,g,i,B,Q,e){B.set(g);let t=I<112?128:256;for(let C=0;C<t;C+=128){for(let o=0;o<16;o++)Q[o]=Pg(A,I,C+o*8),e[o]=Pg(A,I,C+o*8+4);C+128===t&&(e[15]=I*8),jg(B,Q,e)}let E=new Uint8Array(i);for(let C=0;C<i;C+=4)Wg(E,C,B[C>>>2]);return E}function Gi(A,I,g,i){let B=!KI,Q=B?Ui:new Int32Array(16),e=B?AI:new Uint32Array(16),t=B?II:new Uint32Array(16);B&&(KI=!0);try{return Si(A,I,g,i,Q,e,t)}finally{QA(Q,e,t),B&&(KI=!1)}}function Hi(A,I){let g=A.outputLen;return HI(A,239,(i,B)=>Gi(i,B,I,g))}var bI=class extends HA{constructor(g,i){super(128,g,16,!1);f(this,"S");this.S=new Int32Array(i)}get(){return this.S}_cloneInto(g){return(g||(g=new this.constructor)).S.set(this.S),this._cloneIntoMeta(g)}process(g,i){for(let B=0;B<16;B++,i+=8)AI[B]=g.getUint32(i),II[B]=g.getUint32(i+4);jg(this.S,AI,II)}roundClean(){QA(AI,II)}destroy(){this.destroyed=!0,QA(this.buffer,this.S)}},VI=class extends bI{constructor(){super(64,mI)}};var nA=ki(NI(()=>new xI,qI(1)),MI);var NA=Hi(NI(()=>new VI,qI(3)),mI);function BI(A,I,g=()=>{}){if(!Array.isArray(A))throw new TypeError(`"${I}" expected array, got type=${typeof A}`);for(let i=0;i<A.length;i++)g(A[i],`${I}[${i}]`);return A}var z=(A,I,g)=>_(A,I,g),FA=j;function eA(A,I="object"){if(A===null||typeof A!="object"||Array.isArray(A)||ArrayBuffer.isView(A)||Object.prototype.toString.call(A)!=="[object Object]")throw new TypeError(I==="object"?"expected valid options object":`"${I}" expected object, got type=${typeof A}`);return A}var _g=(A,I)=>Object.prototype.hasOwnProperty.call(A,I);function R(A,I){let g=A;if(_g(g,I))return A[I];if(I in g){for(let i=Object.getPrototypeOf(g);i!==null;i=Object.getPrototypeOf(i))if(_g(i,I)){if(i===Object.prototype)return;throw new TypeError(`param "${String(I)}" is invalid: expected own property`)}}}function rA(A,I){if(typeof A!="function")throw new TypeError(`"${I}" is invalid: expected function, got ${typeof A}`);return A}var AB=TA,XI=(...A)=>GI(...A),IB=A=>jA(A),qA=vA,LI=A=>Lg(A),gI=BigInt(0),$g=BigInt(1),Ni=A=>A?`"${A}" `:"";function $(A,I=""){if(typeof A!="boolean")throw new TypeError(Ni(I)+"expected boolean, got type="+typeof A);return A}function qi(A){if(typeof A=="bigint"){if(!tA(A))throw new RangeError("positive bigint expected, got "+A)}else FA(A);return A}function RA(A,I=""){if(typeof A!="number"){let g=I&&`"${I}" `;throw new TypeError(g+"expected number, got type="+typeof A)}if(!Number.isSafeInteger(A)){let g=I&&`"${I}" `;throw new RangeError(g+"expected safe integer, got "+A)}}function gB(A){if(typeof A!="string")throw new TypeError("hex string expected, got "+typeof A);return A===""?gI:BigInt("0x"+A)}function iI(A){return gB(TA(A))}function DA(A){return gB(TA(CA(_(A)).reverse()))}function zI(A,I){if(j(I),I===0)throw new Error("zero output length is invalid");A=qi(A);let g=I*2,i=A.toString(16);if(i.length>g)throw new RangeError("number is too large");return jA(i.padStart(g,"0"))}function BB(A,I){return zI(A,I).reverse()}function CA(A){return Uint8Array.from(z(A))}function tA(A){return typeof A=="bigint"&&gI<=A}function OI(A,I,g){return tA(A)&&tA(I)&&tA(g)&&I<=A&&A<g}function ZI(A,I,g,i){if(!OI(I,g,i))throw new RangeError("expected valid "+A+": "+g+" <= n < "+i+", got "+I)}function vI(A){if(A<gI)throw new Error("expected non-negative bigint, got "+A);return A===gI?0:A.toString(2).length}var iB=A=>(FA(A,"n"),($g<<BigInt(A))-$g);function gA(A,I={},g={},i="object"){eA(A,i),eA(I,"fields"),eA(g,"optFields");function B(e,t,E){let C=i==="object"?`param "${String(e)}"`:`"${i}.${String(e)}"`,o;if(!E&&t==="function")o=A[e];else try{o=R(A,e)}catch{throw new TypeError(`${C} is invalid: expected own property`)}if(E&&o===void 0)return;let n=typeof o;if(n!==t||o===null)throw new TypeError(`${C} is invalid: expected ${t}, got ${n}`)}let Q=(e,t)=>Object.entries(e).forEach(([E,C])=>B(E,C,t));Q(I,!1),Q(g,!0)}var X=BigInt(0),J=BigInt(1),cA=BigInt(2),tB=BigInt(3),PI=BigInt(4),CB=BigInt(5),Ri=BigInt(7),oB=BigInt(8),Mi=BigInt(9),mi=BigInt(15),EB=BigInt(16),Ji=BigInt("0x10000000000000000");function b(A,I){if(I<=X)throw new Error("mod: expected positive modulus, got "+I);let g=A%I;return g>=X?g:I+g}function Ki(A,I,g){if(g<=J)throw new Error("pow: expected modulus > 1, got "+g);if(typeof I!="bigint")throw new TypeError("invalid exponent: expected bigint, got "+typeof I);if(I<X)throw new Error("invalid exponent, negatives unsupported");if(I===X)return J;if(I===J)return A;let i=A%g;if(i<X&&(i+=g),I<Ji){let t=J;for(;I>X;)I&J&&(t=t*i%g),i=i*i%g,I>>=J;return t}let B=[];for(;I>X;)B.push(Number(I&mi)),I>>=PI;let Q=new Array(16);Q[0]=J,Q[1]=i;for(let t=2;t<16;t++)Q[t]=Q[t-1]*i%g;let e=Q[B[B.length-1]];for(let t=B.length-2;t>=0;t--){e=e*e%g,e=e*e%g,e=e*e%g,e=e*e%g;let E=B[t];E!==0&&(e=e*Q[E]%g)}return e}function AA(A,I,g){if(g<=J)throw new Error("pow2: expected modulus > 1, got "+g);if(I<X)throw new Error("pow2: expected non-negative exponent, got "+I);let i=A;for(;I-- >X;)i*=i,i%=g;return i}function QB(A,I){if(A===X)throw new Error("invert: expected non-zero number");if(I<=J)throw new Error("invert: expected modulus > 1, got "+I);let g=b(A,I),i=I,B=X,Q=J;for(;g!==X;){let t=i/g,E=i-g*t,C=B-Q*t;i=g,g=E,B=Q,Q=C}if(i!==J)throw new Error("invert: does not exist");return b(B,I)}function WI(A,I,g){let i=A;if(!i.eql(i.sqr(I),g))throw new Error("Cannot find square root")}function TI(A,I){if((A&J)===X)throw new Error(I+": expected odd modulus, got "+A)}function nB(A,I){let g=A,i=(g.ORDER+J)/PI,B=g.pow(I,i);return WI(g,B,I),B}function Yi(A,I){let g=A,i=(g.ORDER-CB)/oB,B=g.mul(I,cA),Q=g.pow(B,i),e=g.mul(I,Q),t=g.mul(g.mul(e,cA),Q),E=g.mul(e,g.sub(t,g.ONE));return WI(g,E,I),E}function xi(A){let I=tI(A),g=rB(A),i=g(I,I.neg(I.ONE)),B=g(I,i),Q=g(I,I.neg(i)),e=(A+Ri)/EB;return((t,E)=>{let C=t,o=C.pow(E,e),n=C.mul(o,i),r=C.mul(o,B),s=C.mul(o,Q),D=C.eql(C.sqr(n),E),p=C.eql(C.sqr(r),E);o=C.cmov(o,n,D),n=C.cmov(s,r,p);let F=C.eql(C.sqr(n),E),l=C.cmov(o,n,F);return WI(C,l,E),l})}function rB(A){if(A<tB)throw new Error("sqrt is not defined for small field");TI(A,"tonelliShanks");let I=A-J,g=0;for(;I%cA===X;)I/=cA,g++;let i=cA,B=tI(A);for(;MA(B,i)===1;)if(i++>1e3)throw new Error("Cannot find square root: probably non-prime P");if(g===1)return nB;let Q=B.pow(i,I),e=(I+J)/cA;return function(E,C){let o=E;if(o.is0(C))return C;if(MA(o,C)!==1)throw new Error("Cannot find square root");let n=g,r=o.mul(o.ONE,Q),s=o.pow(C,I),D=o.pow(C,e);for(;!o.eql(s,o.ONE);){if(o.is0(s))throw new Error("Cannot find square root: probably non-prime P");let p=1,F=o.sqr(s);for(;!o.eql(F,o.ONE);)if(p++,F=o.sqr(F),p===n)throw new Error("Cannot find square root");let l=J<<BigInt(n-p-1),u=o.pow(r,l);n=p,r=o.sqr(u),s=o.mul(s,r),D=o.mul(D,u)}return D}}function bi(A){return TI(A,"Fp.sqrt"),A%PI===tB?nB:A%oB===CB?Yi:A%EB===Mi?xi(A):rB(A)}var cB=(A,I)=>(b(A,I)&J)===J,Vi=["create","isValid","is0","neg","inv","sqrt","sqr","eql","add","sub","mul","pow","div","addN","subN","mulN","sqrN"];function yA(A){if(eA(A,"field"),typeof A.ORDER!="bigint")throw new TypeError('param "ORDER" is invalid: expected bigint, got '+typeof A.ORDER);RA(A.BYTES,"BYTES"),RA(A.BITS,"BITS");for(let I of Vi)rA(A[I],"field."+I);if(A.BYTES<1||A.BITS<1)throw new Error("invalid field: expected BYTES/BITS > 0");if(A.ORDER<=J)throw new Error("invalid field: expected ORDER > 1, got "+A.ORDER);return A}function eI(A,I,g=!1){yA(A),BI(I,"nums"),$(g,"passZero");let i=A,B=new Array(I.length).fill(g?i.ZERO:void 0),Q=I.reduce((t,E,C)=>i.is0(E)?t:(B[C]=t,i.mul(t,E)),i.ONE),e=i.inv(Q);return I.reduceRight((t,E,C)=>i.is0(E)?t:(B[C]=i.mul(t,B[C]),i.mul(t,E)),e),B}function MA(A,I){yA(A);let g=A;TI(g.ORDER,"FpLegendre");let i=(g.ORDER-J)/cA,B=g.pow(I,i),Q=g.eql(B,g.ONE),e=g.eql(B,g.ZERO),t=g.eql(B,g.neg(g.ONE));if(!Q&&!e&&!t)throw new Error("invalid Legendre symbol result");return Q?1:e?0:-1}function Xi(A,I){if(I!==void 0&&FA(I),A<=X)throw new Error("invalid n length: expected positive n, got "+A);if(I!==void 0&&I<1)throw new Error("invalid n length: expected positive bit length, got "+I);let g=vI(A);if(I!==void 0&&I<g)throw new Error(`invalid n length: expected nBitLength (${I}) >= bitLen(n) (${g})`);let i=I!==void 0?I:g,B=Math.ceil(i/8);return{nBitLength:i,nByteLength:B}}var eB=new WeakMap,QI=class{constructor(I,g={}){f(this,"ORDER");f(this,"BITS");f(this,"BYTES");f(this,"isLE");f(this,"ZERO",X);f(this,"ONE",J);f(this,"_lengths");f(this,"_mod");if(I<=J)throw new Error("invalid field: expected ORDER > 1, got "+I);let i;this.isLE=!1,gA(g,{},{BITS:"number",sqrt:"function",isLE:"boolean",allowedLengths:"object",modFromBytes:"boolean"});let B=R(g,"BITS"),Q=R(g,"sqrt"),e=R(g,"isLE"),t=R(g,"allowedLengths"),E=R(g,"modFromBytes");typeof B=="number"&&(i=B),typeof Q=="function"&&Object.defineProperty(this,"sqrt",{value:Q,enumerable:!0}),typeof e=="boolean"&&(this.isLE=e),t&&(this._lengths=Object.freeze(t.slice())),typeof E=="boolean"&&(this._mod=E);let{nBitLength:C,nByteLength:o}=Xi(I,i);if(o>2048)throw new Error("invalid field: expected ORDER of <= 2048 bytes");this.ORDER=I,this.BITS=C,this.BYTES=o,Object.freeze(this)}create(I){return b(I,this.ORDER)}isValid(I){if(typeof I!="bigint")throw new TypeError("invalid field element: expected bigint, got "+typeof I);return X<=I&&I<this.ORDER}is0(I){return I===X}isValidNot0(I){return!this.is0(I)&&this.isValid(I)}isOdd(I){return(I&J)===J}neg(I){return b(-I,this.ORDER)}eql(I,g){return I===g}sqr(I){return b(I*I,this.ORDER)}add(I,g){return b(I+g,this.ORDER)}sub(I,g){return b(I-g,this.ORDER)}mul(I,g){return b(I*g,this.ORDER)}pow(I,g){return Ki(I,g,this.ORDER)}div(I,g){return b(I*QB(g,this.ORDER),this.ORDER)}sqrN(I){return I*I}addN(I,g){return I+g}subN(I,g){return I-g}mulN(I,g){return I*g}inv(I){return QB(I,this.ORDER)}sqrt(I){let g=eB.get(this);return g||eB.set(this,g=bi(this.ORDER)),g(this,I)}toBytes(I){return this.isLE?BB(I,this.BYTES):zI(I,this.BYTES)}fromBytes(I,g=!1){z(I),$(g,"skipValidation");let{_lengths:i,BYTES:B,isLE:Q,ORDER:e,_mod:t}=this;if(i){if(I.length<1||!i.includes(I.length)||I.length>B)throw new Error("Field.fromBytes: expected "+i+" bytes, got "+I.length);let C=new Uint8Array(B);C.set(I,Q?0:C.length-I.length),I=C}if(I.length!==B)throw new Error("Field.fromBytes: expected "+B+" bytes, got "+I.length);let E=Q?DA(I):iI(I);if(t&&(E=b(E,e)),!g&&!this.isValid(E))throw new Error("invalid field element: outside of range 0..ORDER");return E}invertBatch(I){return eI(this,I,!0)}cmov(I,g,i){return $(i,"condition"),i?g:I}};function tI(A,I={}){return Object.freeze(QI.prototype),new QI(A,I)}var $I=BigInt(0),mA=BigInt(1),Li=BigInt(4),jI=16,aB=128,zi=5,hB=2**31;function JA(A){let I=A;if(typeof I!="function")throw new TypeError('"Point" expected constructor, got type='+typeof A);rA(I.fromAffine,"Point.fromAffine"),rA(I.fromBytes,"Point.fromBytes"),rA(I.fromHex,"Point.fromHex"),eA(I.BASE,"Point.BASE"),eA(I.ZERO,"Point.ZERO"),yA(I.Fp),yA(I.Fn)}function fB(A,I){JA(A),dB(I,A);let g=eI(A.Fp,I.map(i=>i.Z));return I.map((i,B)=>A.fromAffine(i.toAffine(g[B])))}function Oi(A,I,g=1){if(FA(A,"windowSize"),A<g||A>I)throw new RangeError("invalid window size, expected ["+g+".."+I+"], got W="+A)}function Zi(A,I){let g=A*(4*I+128);if(g>hB)throw new RangeError("invalid window size: table would need ~"+Math.ceil(g/2**20)+" MiB, max "+hB/2**20+" MiB")}function vi(A,I){if(A!==void 0){rA(A,"randomBytes");try{let g=A(I);if(!qA(g)||g.length!==I)return}catch{return}return A}}function dB(A,I){BI(A,"points"),A.forEach((g,i)=>{if(!(g instanceof I))throw new Error("invalid point at index "+i)})}function Pi(A,I,g){if(!Array.isArray(A))throw new Error("array of scalars expected");A.forEach((i,B)=>{if(!(g===void 0?I.isValid(i):tA(i)&&i<g))throw new Error("invalid scalar at index "+B)})}var wB=new WeakMap;function _I(A){return wB.get(A)||1}function Wi(A,I){let g=A.double(),i=[A];for(let B=1;B<I;B++)i.push(i[B-1].add(g));return i}function Ti(A,I){let g=2**I,i=g/2,B=BigInt(g-1),Q=[];for(;A>$I;){let e=0;A&mA&&(e=Number(A&B),e>=i&&(e-=g),A-=BigInt(e)),Q.push(e),A>>=mA}return Q}function ji(A,I,g){let i=2**I,B=i/2,Q=BigInt(i-1),e=BigInt(I),t=[];for(let E=0;E<g;E++){let C=Number(A&Q);A>>=e,C>B&&(C-=i,A+=mA),t.push(C)}if(A!==$I)throw new Error("invalid wnaf");return t}function _i(A,I,g){let i=0;for(let Q of g)i=Math.max(i,Q.length);let B=A;for(let Q=i-1;Q>=0;Q--){Q!==i-1&&(B=B.double());for(let e=0;e<g.length;e++){let t=g[e][Q];if(t){let E=I[e][Math.abs(t)-1>>1];B=B.add(t<0?E.negate():E)}}}return B}var CI=class{constructor(I,g){f(this,"Point");f(this,"BASE");f(this,"ZERO");f(this,"randomBytes");f(this,"wnafPrecomputes",new WeakMap);f(this,"baseCanBeBlinded");f(this,"bits");JA(I),this.randomBytes=vi(g,jI),this.Point=I,this.BASE=I.BASE,this.ZERO=I.ZERO,this.bits=I.Fn.BITS}buildWnafTable(I,g,i){let B=Math.ceil(i/g)+1,Q=2**(g-1),e=[],t=I;for(let E=0;E<B;E++){let C=t;for(let o=0;o<Q;o++)e.push(C),C=C.add(t);t=e[e.length-1].double()}return{W:g,bits:i,windows:B,comp:e}}wnafCachedCT(I,g){let{W:i,windows:B,comp:Q}=I,e=2**(i-1),t=ji(g,i,B),E=this.ZERO,C=this.BASE;for(let o=0;o<B;o++){let n=t[o],r=o*e,s=Math.abs(n)-1,D=Q[r];for(let F=1;F<e;F++)D=F===s?Q[r+F]:D;let p=D.negate();n===0?C=C.add(Q[r]):E=E.add(n<0?p:D)}return{p:E,f:C}}getWnafPrecomputes(I,g,i,B){let Q=this.wnafPrecomputes.get(g),e=Q?.find(t=>t.W===I&&t.bits===i);return e||(e=this.buildWnafTable(g,I,i),typeof B=="function"&&(e={...e,comp:B(e.comp)}),Q||(Q=[],this.wnafPrecomputes.set(g,Q)),Q.push(e)),e}assertPoint(I){if(!(I instanceof this.Point))throw new TypeError('"point" expected Point instance, got type='+typeof I)}validateMulInput(I,g){if(this.assertPoint(I),!OI(g,mA,this.Point.Fn.ORDER))throw new Error("invalid scalar")}runCT(I,g,i,B){let Q=_I(I);return Q===1?this.fixedWindowCT(I,g,i):this.wnafCachedCT(this.getWnafPrecomputes(Q,I,i,B),g)}mulCT(I,g,i){return this.validateMulInput(I,g),this.runCT(I,g,this.bits,i)}mulCTBlinded(I,g,i){if(this.validateMulInput(I,g),this.randomBytes===void 0)throw new Error("randomBytes is required for scalar blinding");let B=this.Point.Fn.BITS+aB,Q=this.randomBytes(jI);if(!qA(Q)||Q.length!==jI)throw new Error("randomBytes returned invalid byte array");Q[0]=Q[0]&63|128;let e=g+iI(Q)*this.Point.Fn.ORDER;return this.runCT(I,e,B,i)}fixedWindowCT(I,g,i){let B=zi,Q=1<<B,e=iB(B),t=new Array(Q);t[0]=this.ZERO;for(let o=1;o<Q;o++)t[o]=t[o-1].add(I);let E=Math.ceil(i/B),C=this.ZERO;for(let o=E-1;o>=0;o--){if(o!==E-1)for(let s=0;s<B;s++)C=C.double();let n=Number(g>>BigInt(o*B)&e),r=t[0];for(let s=1;s<Q;s++)r=s===n?t[s]:r;C=C.add(r)}return{p:C,f:C}}shouldBlind(I,g){return this.randomBytes===void 0?!1:g===mA?!0:I!==this.BASE?!1:(this.baseCanBeBlinded===void 0&&(this.baseCanBeBlinded=this.mulUnsafe(this.BASE,this.Point.Fn.ORDER).is0()),this.baseCanBeBlinded)}mulSecret(I,g,i,B){return this.shouldBlind(I,i)?this.mulCTBlinded(I,g,B):this.mulCT(I,g,B)}mulUnsafe(I,g,i){if(this.assertPoint(I),!tA(g))throw new Error("invalid scalar");let B=_I(I);if(B===1||g>=this.Point.Fn.ORDER)return $i(this.Point,[I],[g],!0);let Q=this.getWnafPrecomputes(B,I,this.bits,i);return this.wnafCachedCT(Q,g).p}setWindowSize(I,g){this.assertPoint(I),Oi(g,this.bits);let i=Math.ceil((this.bits+aB)/g)+1;Zi(i*2**(g-1),this.Point.Fp.BYTES),wB.set(I,g),this.wnafPrecomputes.delete(I)}hasWindowSize(I){return _I(I)!==1}};function $i(A,I,g,i=!1){if(JA(A),dB(I,A),$(i,"allowOversized"),Pi(g,A.Fn,i?A.Fn.ORDER**Li:void 0),I.length!==g.length)throw new Error("arrays of points and scalars must have equal length");let B=I.map(e=>Wi(e,4)),Q=g.map(e=>Ti(e,4));return _i(A.ZERO,B,Q)}function sB(A,I,g){if(I){if(I.ORDER!==A)throw new Error("Field.ORDER must match order: Fp == p, Fn == n");return yA(I),I}else return tI(A,{isLE:g})}function FB(A,I,g={},i){if(A!=="weierstrass"&&A!=="edwards")throw new Error('expected curve type "weierstrass" or "edwards"');if(i===void 0&&(i=A==="edwards"),!I||typeof I!="object")throw new Error(`expected valid ${A} CURVE object`);gA(g);let B=A==="weierstrass"?"b":"d",Q={};for(let E of["p","n","h","Gx","Gy","a",B]){let C=R(I,E);C!==void 0&&(Q[E]=C)}for(let E of["p","n","h"]){let C=Q[E];if(!(tA(C)&&C!==$I))throw new Error(`CURVE.${E} must be positive bigint`)}let e=sB(Q.p,R(g,"Fp"),i),t=sB(Q.n,R(g,"Fn"),i);for(let E of["Gx","Gy","a",B])if(!e.isValid(Q[E]))throw new Error(`CURVE.${E} must be valid field element of CURVE.Fp`);return I=Object.freeze({...I,...Q}),{CURVE:I,Fp:e,Fn:t}}function DB(A,I){return function(i){let B=A(i);return{secretKey:B,publicKey:I(B)}}}var oI=BigInt(0),KA=BigInt(1),EI=BigInt(2),AQ=BigInt(4),yB=BigInt(8);function IQ(A,I,g,i){let B=A.sqr(g),Q=A.sqr(i),e=A.add(A.mul(I.a,B),Q),t=A.add(A.ONE,A.mul(I.d,A.mul(B,Q)));return A.eql(e,t)}function lB(A,I={}){gA(I,{},{FpFnLE:"boolean"},"extraOpts");let g=I,i=FB("edwards",A,g,R(g,"FpFnLE")),{Fp:B,Fn:Q}=i,e=i.CURVE,{h:t}=e;if(MA(B,e.a)!==1)throw new Error("edwards: CURVE.a must be a square in Fp for complete addition formulas");if(MA(B,e.d)!==-1)throw new Error("edwards: CURVE.d must be a non-square in Fp for complete addition formulas");gA(g,{},{uvRatio:"function",randomBytes:"function"});let E=R(g,"randomBytes")??LI,C=R(g,"uvRatio"),o=EI<<BigInt(B.BYTES*8)-KA;if(!B.isLE)throw new RangeError("edwards: Fp must be little-endian");if(B.ORDER>=o>>KA)throw new RangeError("edwards: Fp needs a spare top bit for the sign of x, use wider Fp");function n(y){if(!B.isOdd)throw new Error("Field does not have .isOdd()");return B.isOdd(y)}let r=C===void 0?(y,a)=>{try{return{isValid:!0,value:B.sqrt(B.div(y,a))}}catch{return{isValid:!1,value:oI}}}:C;if(!IQ(B,e,e.Gx,e.Gy))throw new Error("bad curve params: generator point");let s=B.eql(e.a,B.neg(B.ONE))?y=>B.neg(y):B.eql(e.a,B.ONE)?y=>y:y=>B.mul(e.a,y);function D(y,a,h=!1){let d=h?KA:oI;return ZI("coordinate "+y,a,d,B.ORDER),a}function p(y){if(!(y instanceof F))throw new Error("EdwardsPoint expected")}let c=class c{constructor(a,h,d,S){f(this,"X");f(this,"Y");f(this,"Z");f(this,"T");this.X=D("x",a),this.Y=D("y",h),this.Z=D("z",d,!0),this.T=D("t",S),Object.freeze(this)}static CURVE(){return e}static fromAffine(a){if(a instanceof c)throw new Error("extended point not allowed");let{x:h,y:d}=a||{};return D("x",h),D("y",d),new c(h,d,B.ONE,B.mul(h,d))}static fromBytes(a,h=!1){let d=B.BYTES,{a:S,d:N}=e;a=CA(z(a,d,"point")),$(h,"zip215");let q=CA(a),H=a[d-1];q[d-1]=H&-129;let K=DA(q),V=h?o:B.ORDER;ZI("point.y",K,oI,V);let Y=B.sqr(K),x=B.sub(Y,B.ONE),w=B.sub(B.mulN(N,Y),S),{isValid:U,value:k}=r(x,w);if(!U)throw new RangeError("bad point: invalid y coordinate");let G=n(k),m=(H&128)!==0;if(!h&&B.is0(k)&&m)throw new RangeError("bad point: x=0 and x_0=1");return m!==G&&(k=B.neg(k)),c.fromAffine({x:k,y:h?B.create(K):K})}static fromHex(a,h=!1){return c.fromBytes(IB(a),h)}get x(){return this.toAffine().x}get y(){return this.toAffine().y}precompute(a=6,h=!0){return $(h,"isLazy"),u.setWindowSize(this,a),h||this.multiply(EI),this}assertValidity(){let a=this,{a:h,d}=e;if(a.is0())throw new RangeError("bad point: ZERO");let{X:S,Y:N,Z:q,T:H}=a,K=B.sqr(S),V=B.sqr(N),Y=B.sqr(q),x=B.sqr(Y),w=B.mul(K,h),U=B.mul(B.add(w,V),Y),k=B.add(x,B.mul(d,B.mul(K,V)));if(!B.eql(U,k))throw new RangeError("bad point: equation left != right (1)");let G=B.mul(S,N),m=B.mul(q,H);if(!B.eql(G,m))throw new RangeError("bad point: equation left != right (2)")}equals(a){p(a);let{X:h,Y:d,Z:S}=this,{X:N,Y:q,Z:H}=a,K=B.mul(h,H),V=B.mul(N,S),Y=B.mul(d,H),x=B.mul(q,S);return B.eql(K,V)&&B.eql(Y,x)}is0(){return this.equals(c.ZERO)}negate(){return new c(B.neg(this.X),this.Y,this.Z,B.neg(this.T))}double(){let{X:a,Y:h,Z:d}=this,S=B.sqr(a),N=B.sqr(h),q=B.mul(B.sqr(d),EI),H=s(S),K=B.addN(a,h),V=B.sub(B.subN(B.sqr(K),S),N),Y=B.addN(H,N),x=B.subN(Y,q),w=B.subN(H,N),U=B.mul(V,x),k=B.mul(Y,w),G=B.mul(V,w),m=B.mul(x,Y);return new c(U,k,m,G)}add(a){p(a);let{d:h}=e,{X:d,Y:S,Z:N,T:q}=this,{X:H,Y:K,Z:V,T:Y}=a,x=B.mul(d,H),w=B.mul(S,K),U=B.mul(B.mulN(q,h),Y),k=B.mul(N,V),G=B.sub(B.subN(B.mulN(B.addN(d,S),B.addN(H,K)),x),w),m=B.subN(k,U),O=B.addN(k,U),Z=B.sub(w,s(x)),T=B.mul(G,m),v=B.mul(O,Z),sA=B.mul(G,Z),fA=B.mul(m,O);return new c(T,v,fA,sA)}subtract(a){return p(a),this.add(a.negate())}multiply(a){if(!Q.isValidNot0(a))throw new RangeError("invalid scalar: expected 1 <= sc < curve.n");let{p:h,f:d}=u.mulSecret(this,a,t,l);return l([h,d])[0]}multiplyUnsafe(a){if(!Q.isValid(a))throw new RangeError("invalid scalar: expected 0 <= sc < curve.n");return a===oI?c.ZERO:this.is0()||a===KA?this:u.mulUnsafe(this,a,l)}isSmallOrder(){return this.clearCofactor().is0()}isTorsionFree(){return u.mulUnsafe(this,e.n).is0()}toAffine(a){let h=this,d=a;if(d!=null&&typeof d!="bigint")throw new TypeError('"invertedZ" expected bigint, got type='+typeof d);let{X:S,Y:N,Z:q}=h,H=h.is0();d==null&&(d=H?B.create(yB):B.inv(q));let K=B.mul(S,d),V=B.mul(N,d),Y=B.mul(q,d);if(H)return{x:B.ZERO,y:B.ONE};if(!B.eql(Y,B.ONE))throw new Error("invZ was invalid");return{x:K,y:V}}clearCofactor(){return t===KA?this:t===EI?this.double():t===AQ?this.double().double():t===yB?this.double().double().double():this.multiplyUnsafe(t)}toBytes(){let{x:a,y:h}=this.toAffine(),d=B.toBytes(h);return d[d.length-1]|=n(a)?128:0,d}toHex(){return AB(this.toBytes())}toString(){return`<Point ${this.is0()?"ZERO":this.toHex()}>`}};f(c,"BASE",new c(e.Gx,e.Gy,B.ONE,B.mul(e.Gx,e.Gy))),f(c,"ZERO",new c(B.ZERO,B.ONE,B.ONE,B.ZERO)),f(c,"Fp",B),f(c,"Fn",Q);let F=c,l=y=>fB(F,y),u=new CI(F,E);return u.bits>=6&&F.BASE.precompute(6),Object.freeze(F.prototype),Object.freeze(F),F}function uB(A,I,g={}){if(JA(A),typeof I!="function")throw new Error('"hash" function param is required');let i=I,B=g;gA(B,{},{adjustScalarBytes:"function",randomBytes:"function",domain:"function",prehash:"function",zip215:"boolean",mapToCurve:"function",toMontgomery:"function",toMontgomerySecret:"function"});let Q=R(B,"prehash"),{BASE:e,Fp:t,Fn:E}=A;if(!E.isLE)throw new RangeError("eddsa: Fn must be little-endian");let C=i.outputLen,o=2*t.BYTES;if(C!==void 0&&(RA(C,"hash.outputLen"),C!==o))throw new Error(`hash.outputLen must be ${o}, got ${C}`);let n=R(B,"randomBytes")??LI,r=R(B,"toMontgomery"),s=R(B,"toMontgomerySecret"),D=R(B,"adjustScalarBytes"),p=D===void 0?w=>w:D,F=R(B,"domain"),l=F===void 0?(w,U,k)=>{if($(k,"phflag"),U.length||k)throw new Error("Contexts/pre-hash are not supported");return w}:F;function u(w){return E.create(DA(w))}function c(w){let U=H.secretKey;z(w,H.secretKey,"secretKey");let k=z(i(w),2*U,"hashedSecretKey"),G=p(k.slice(0,U)),m=k.slice(U,2*U),O=u(G);return{head:G,prefix:m,scalar:O}}function y(w){let{head:U,prefix:k,scalar:G}=c(w),m=e.multiply(G),O=m.toBytes();return{head:U,prefix:k,scalar:G,point:m,pointBytes:O}}function a(w){return y(w).pointBytes}function h(w=Uint8Array.of(),...U){let k=XI(...U);return u(i(l(k,z(w,void 0,"context"),!!Q)))}function d(w,U,k={}){gA(k,{},{},"options"),w=CA(z(w,void 0,"message"));let G=R(k,"context");G!==void 0&&(G=CA(z(G,void 0,"context"))),Q&&(w=Q(w));let{prefix:m,scalar:O,pointBytes:Z}=y(U),T=h(G,m,w),v=e.multiply(T).toBytes(),sA=h(G,v,Z,w),fA=E.create(T+sA*O);if(!E.isValid(fA))throw new Error("sign failed: invalid s");let pA=XI(v,E.toBytes(fA));return z(pA,H.signature,"result")}let S={zip215:R(B,"zip215")};function N(w,U,k,G=S){gA(G);let m=R(G,"context"),O=R(G,"zip215"),Z=O===void 0?!!S.zip215:O,T=H.signature;w=CA(z(w,T,"signature")),U=z(U,void 0,"message"),k=CA(z(k,H.publicKey,"publicKey")),Z!==void 0&&$(Z,"zip215"),l(Uint8Array.of(),m===void 0?Uint8Array.of():z(m,void 0,"context"),!!Q),Q&&(U=Q(U));let v=T/2,sA=w.subarray(0,v),fA=DA(w.subarray(v,T)),pA,ag,hg;try{pA=A.fromBytes(k,Z),ag=A.fromBytes(sA,Z),hg=e.multiplyUnsafe(fA)}catch{return!1}if(!Z&&pA.isSmallOrder())return!1;let PB=h(m,sA,k,U);return ag.add(pA.multiplyUnsafe(PB)).subtract(hg).clearCofactor().is0()}let q=t.BYTES,H={secretKey:q,publicKey:q,signature:2*q,seed:q};function K(w){return w=w===void 0?n(H.seed):w,z(w,H.seed,"seed")}function V(w){return qA(w)&&w.length===H.secretKey}function Y(w,U){U!==void 0&&$(U,"zip215");try{return!!A.fromBytes(w,U===void 0?S.zip215:U)}catch{return!1}}let x={getExtendedPublicKey:y,randomSecretKey:K,isValidSecretKey:V,isValidPublicKey:Y,toMontgomery(w){if(r===void 0)throw new Error("Montgomery conversion is not supported for this curve");return r(A.fromBytes(w))},toMontgomerySecret(w){if(s===void 0)throw new Error("Montgomery conversion is not supported for this curve");return s(w)}};return Object.freeze(H),Object.freeze(x),Object.freeze({keygen:DB(K,a),getPublicKey:a,sign:d,verify:N,utils:x,Point:A,lengths:H})}var Ag=BigInt(1),pB=BigInt(2);var gQ=BigInt(5),BQ=BigInt(8),Ig=BigInt("0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffed"),iQ={p:Ig,n:BigInt("0x1000000000000000000000000000000014def9dea2f79cd65812631a5cf5d3ed"),h:BQ,a:BigInt("0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffec"),d:BigInt("0x52036cee2b6ffe738cc740797779e89800700a4d4141d8ab75eb4dca135978a3"),Gx:BigInt("0x216936d3cd6e53fec0a4e231fdd6dc5c692cc7609525a7b2c9562d608f25d51a"),Gy:BigInt("0x6666666666666666666666666666666666666666666666666666666666666658")};function QQ(A){let I=BigInt(10),g=BigInt(20),i=BigInt(40),B=BigInt(80),Q=Ig,t=A*A%Q*A%Q,E=AA(t,pB,Q)*t%Q,C=AA(E,Ag,Q)*A%Q,o=AA(C,gQ,Q)*C%Q,n=AA(o,I,Q)*o%Q,r=AA(n,g,Q)*n%Q,s=AA(r,i,Q)*r%Q,D=AA(s,B,Q)*s%Q,p=AA(D,B,Q)*s%Q,F=AA(p,I,Q)*o%Q;return{pow_p_5_8:AA(F,pB,Q)*A%Q,b2:t}}function SB(A){return A[0]&=248,A[31]&=127,A[31]|=64,A}var kB=BigInt("19681161376707505956807079304988542015446066515923890162744021073123829784752");function eQ(A,I){let g=Ig,i=b(I*I*I,g),B=b(i*i*I,g),Q=QQ(A*B).pow_p_5_8,e=b(A*i*Q,g),t=b(I*e*e,g),E=e,C=b(e*kB,g),o=t===A,n=t===b(-A,g),r=t===b(-A*kB,g);return o&&(e=E),(n||r)&&(e=C),cB(e,g)&&(e=b(-e,g)),{isValid:o||n,value:e}}var gg=lB(iQ,{uvRatio:eQ}),UB=gg.Fp;function tQ(A){let{y:I}=A;return UB.toBytes(UB.div(Ag+I,Ag-I))}function CQ(A){let I=gg.Fp.BYTES;return _(A,I),SB(NA(A.subarray(0,I))).slice(0,I)}function oQ(A){return uB(gg,NA,Object.assign({adjustScalarBytes:SB,toMontgomery:tQ,toMontgomerySecret:CQ,zip215:!0},A))}var IA=oQ({});function lA(A,I,g,i){function B(Q){return Q instanceof g?Q:new g(function(e){e(Q)})}return new(g||(g=Promise))(function(Q,e){function t(o){try{C(i.next(o))}catch(n){e(n)}}function E(o){try{C(i.throw(o))}catch(n){e(n)}}function C(o){o.done?Q(o.value):B(o.value).then(t,E)}C((i=i.apply(A,I||[])).next())})}var M=class{constructor(){this.mutex=Promise.resolve()}lock(){let I=()=>{};return this.mutex=this.mutex.then(()=>new Promise(I)),new Promise(g=>{I=g})}dispatch(I){return lA(this,void 0,void 0,function*(){let g=yield this.lock();try{return yield Promise.resolve(I())}finally{g()}})}},Bg;function EQ(){return typeof globalThis<"u"?globalThis:typeof self<"u"?self:typeof window<"u"?window:global}var eg=EQ(),ig=(Bg=eg.Buffer)!==null&&Bg!==void 0?Bg:null,nQ=eg.TextEncoder?new eg.TextEncoder:null;function qB(A,I){return(A&15)+(A>>6|A>>3&8)<<4|(I&15)+(I>>6|I>>3&8)}function rQ(A,I){let g=I.length>>1;for(let i=0;i<g;i++){let B=i<<1;A[i]=qB(I.charCodeAt(B),I.charCodeAt(B+1))}}function cQ(A,I){if(A.length!==I.length*2)return!1;for(let g=0;g<I.length;g++){let i=g<<1;if(I[g]!==qB(A.charCodeAt(i),A.charCodeAt(i+1)))return!1}return!0}var GB=87,HB=48;function tg(A,I,g){let i=0;for(let B=0;B<g;B++){let Q=I[B]>>>4;A[i++]=Q>9?Q+GB:Q+HB,Q=I[B]&15,A[i++]=Q>9?Q+GB:Q+HB}return String.fromCharCode.apply(null,A)}var rI=ig!==null?A=>{if(typeof A=="string"){let I=ig.from(A,"utf8");return new Uint8Array(I.buffer,I.byteOffset,I.length)}if(ig.isBuffer(A))return new Uint8Array(A.buffer,A.byteOffset,A.length);if(ArrayBuffer.isView(A))return new Uint8Array(A.buffer,A.byteOffset,A.byteLength);throw new Error("Invalid data type!")}:A=>{if(typeof A=="string")return nQ.encode(A);if(ArrayBuffer.isView(A))return new Uint8Array(A.buffer,A.byteOffset,A.byteLength);throw new Error("Invalid data type!")},NB="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",xA=new Uint8Array(256);for(let A=0;A<NB.length;A++)xA[NB.charCodeAt(A)]=A;function aQ(A){let I=Math.floor(A.length*.75),g=A.length;return A[g-1]==="="&&(I-=1,A[g-2]==="="&&(I-=1)),I}function hQ(A){let I=aQ(A),g=A.length,i=new Uint8Array(I),B=0;for(let Q=0;Q<g;Q+=4){let e=xA[A.charCodeAt(Q)],t=xA[A.charCodeAt(Q+1)],E=xA[A.charCodeAt(Q+2)],C=xA[A.charCodeAt(Q+3)];i[B]=e<<2|t>>4,B+=1,i[B]=(t&15)<<4|E>>2,B+=1,i[B]=(E&3)<<6|C&63,B+=1}return i}var nI=16*1024,YA=4,sQ=new M,Qg=new Map;function fQ(A,I){return lA(this,void 0,void 0,function*(){let g=null,i=null,B=!1;if(typeof WebAssembly>"u")throw new Error("WebAssembly is not supported in this environment!");let Q=(h,d=0)=>{i.set(h,d)},e=()=>i,t=()=>g.exports,E=h=>{g.exports.Hash_SetMemorySize(h);let d=g.exports.Hash_GetBuffer(),S=g.exports.memory.buffer;i=new Uint8Array(S,d,h)},C=()=>new DataView(g.exports.memory.buffer).getUint32(g.exports.STATE_SIZE,!0),o=sQ.dispatch(()=>lA(this,void 0,void 0,function*(){if(!Qg.has(A.name)){let d=hQ(A.data),S=WebAssembly.compile(d.buffer);Qg.set(A.name,S)}let h=yield Qg.get(A.name);g=yield WebAssembly.instantiate(h,{})})),n=()=>lA(this,void 0,void 0,function*(){g||(yield o);let h=g.exports.Hash_GetBuffer(),d=g.exports.memory.buffer;i=new Uint8Array(d,h,nI)}),r=(h=null)=>{B=!0,g.exports.Hash_Init(h)},s=h=>{let d=0;for(;d<h.length;){let S=h.subarray(d,d+nI);d+=S.length,i.set(S),g.exports.Hash_Update(S.length)}},D=h=>{if(!B)throw new Error("update() called before init()");let d=rI(h);s(d)},p=new Uint8Array(I*2),F=(h,d=null)=>{if(!B)throw new Error("digest() called before init()");return B=!1,g.exports.Hash_Final(d),h==="binary"?i.slice(0,I):tg(p,i,I)},l=()=>{if(!B)throw new Error("save() can only be called after init() and before digest()");let h=g.exports.Hash_GetState(),d=C(),S=g.exports.memory.buffer,N=new Uint8Array(S,h,d),q=new Uint8Array(YA+d);return rQ(q,A.hash),q.set(N,YA),q},u=h=>{if(!(h instanceof Uint8Array))throw new Error("load() expects an Uint8Array generated by save()");let d=g.exports.Hash_GetState(),S=C(),N=YA+S,q=g.exports.memory.buffer;if(h.length!==N)throw new Error(`Bad state length (expected ${N} bytes, got ${h.length})`);if(!cQ(A.hash,h.subarray(0,YA)))throw new Error("This state was written by an incompatible hash implementation");let H=h.subarray(YA);new Uint8Array(q,d,S).set(H),B=!0},c=h=>typeof h=="string"?h.length<nI/4:h.byteLength<nI,y=c;switch(A.name){case"argon2":case"scrypt":y=()=>!0;break;case"blake2b":case"blake2s":y=(h,d)=>d<=512&&c(h);break;case"blake3":y=(h,d)=>d===0&&c(h);break;case"xxhash64":case"xxhash3":case"xxhash128":case"crc64":y=()=>!1;break}let a=(h,d=null,S=null)=>{if(!y(h,d))return r(d),D(h),F("hex",S);let N=rI(h);return i.set(N),g.exports.Hash_Calculate(N.length,d,S),tg(p,i,I)};return yield n(),{getMemory:e,writeMemory:Q,getExports:t,setMemorySize:E,init:r,update:D,digest:F,save:l,load:u,calculate:a,hashLength:I}})}var $e=new M;var At=new M;var It=new DataView(new ArrayBuffer(4));var gt=new M;var Bt=new M;var it=new M;var Qt=new M;var et=new Uint8Array(8);var tt=new M;var Ct=new M;var ot=new M;var Et=new M;var nt=new M;var rt=new M;var ct=new M;var dQ="sha512",wQ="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",FQ="922e1bd0",DQ={name:dQ,data:wQ,hash:FQ},at=new M;var ht=new M;function RB(){return fQ(DQ,64).then(A=>{A.init(512);let I={init:()=>(A.init(512),I),update:g=>(A.update(g),I),digest:g=>A.digest(g),save:()=>A.save(),load:g=>(A.load(g),I),blockSize:128,digestSize:64};return I})}var st=new M;var ft=new M;var dt=new Uint8Array(8);var wt=new M;var Ft=new Uint8Array(8);var Dt=new M;var yt=new Uint8Array(8);var lt=new M;function yQ(A,I){let{blockSize:g}=A,i=rI(I);if(i.length>g){A.update(i);let B=A.digest("binary");return A.init(),B}return new Uint8Array(i.buffer,i.byteOffset,i.length)}function lQ(A,I){A.init();let{blockSize:g}=A,i=yQ(A,I),B=new Uint8Array(g);B.set(i);let Q=new Uint8Array(g);for(let t=0;t<g;t++){let E=B[t];Q[t]=E^92,B[t]=E^54}A.update(B);let e={init:()=>(A.init(),A.update(B),e),update:t=>(A.update(t),e),digest:(t=>{let E=A.digest("binary");return A.init(),A.update(Q),A.update(E),A.digest(t)}),save:()=>{throw new Error("save() not supported")},load:()=>{throw new Error("load() not supported")},blockSize:A.blockSize,digestSize:A.digestSize};return e}function uQ(A,I){if(!A||!A.then)throw new Error('Invalid hash function is provided! Usage: createHMAC(createMD5(), "key").');return A.then(g=>lQ(g,I))}function pQ(A,I,g,i,B){return lA(this,void 0,void 0,function*(){let Q=new Uint8Array(i),e=new Uint8Array(I.length+4),t=new DataView(e.buffer),E=rI(I),C=new Uint8Array(E.buffer,E.byteOffset,E.length);e.set(C);let o=0,n=A.digestSize,r=Math.ceil(i/n),s=null,D=null;for(let F=1;F<=r;F++){t.setUint32(I.length,F),A.init(),A.update(e),s=A.digest("binary"),D=s.slice();for(let l=1;l<g;l++){A.init(),A.update(D),D=A.digest("binary");for(let u=0;u<n;u++)s[u]^=D[u]}Q.set(s.subarray(0,i-o),o),o+=n}if(B==="binary")return Q;let p=new Uint8Array(i*2);return tg(p,Q,i)})}var kQ=A=>{if(!A||typeof A!="object")throw new Error("Invalid options parameter. It requires an object.");if(!A.hashFunction||!A.hashFunction.then)throw new Error('Invalid hash function is provided! Usage: pbkdf2("password", "salt", 1000, 32, createSHA1()).');if(!Number.isInteger(A.iterations)||A.iterations<1)throw new Error("Iterations should be a positive number");if(!Number.isInteger(A.hashLength)||A.hashLength<1)throw new Error("Hash length should be a positive number");if(A.outputType===void 0&&(A.outputType="hex"),!["hex","binary"].includes(A.outputType))throw new Error(`Insupported output type ${A.outputType}. Valid values: ['hex', 'binary']`)};function MB(A){return lA(this,void 0,void 0,function*(){kQ(A);let I=yield uQ(A.hashFunction,A.password);return pQ(I,A.salt,A.iterations,A.hashLength,A.outputType)})}var ut=new M;var pt=new M;var og="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz",UQ=Uint8Array.from([101,100,50,53,53,49,57,32,115,101,101,100]),SQ=2147483648,GQ="m/44'/457'/0'/0'/0'",uA="abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",bA="ak_21SBPc3yHP7bpQDvD1KMKzZZEgLtSXpDsK97LTjVwjiskra6Ka",JB="000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",KB="sk_16qJFWMMHFy3xDdLmvUeyc2S6FrWRhJP51HsvDYdz9d1FsYG",YB="ak_2bhWxVMnpe1aKnpUNzPSP2kGFCEioBa72QszMhQcqLkQFHBfx",xB=new TextEncoder,HQ=xB.encode("mnemonic"),NQ=Uint8Array.from([48,46,2,1,0,48,5,6,3,43,101,112,4,34,4,32]);function bB(A){let I=0;for(;I<A.length&&A[I]===0;)I++;let g=[0];for(let B=I;B<A.length;B++){let Q=A[B];for(let e=0;e<g.length;e++)Q+=g[e]<<8,g[e]=Q%58,Q=Q/58|0;for(;Q>0;)g.push(Q%58),Q=Q/58|0}let i="1".repeat(I);for(let B=g.length-1;B>=0;B--)i+=og[g[B]];return i}function BA(A){let I=nA(nA(A)).subarray(0,4),g=new Uint8Array(36);return g.set(A,0),g.set(I,32),"ak_"+bB(g)}function Eg(A){let I=nA(nA(A)).subarray(0,4),g=new Uint8Array(36);return g.set(A,0),g.set(I,32),"sk_"+bB(g)}function cI(A){return BA(IA.getPublicKey(A))}function ng(A){let I="";for(let g=0;g<A.length;g++)I+=A[g].toString(16).padStart(2,"0");return I}function rg(A){let I=new Uint8Array(A.length/2);for(let g=0;g<I.length;g++)I[g]=parseInt(A.substr(g*2,2),16);return I}function qQ(A){let I=0;for(;I<A.length&&A[I]==="1";)I++;let g=[];for(let B=I;B<A.length;B++){let Q=og.indexOf(A[B]);if(Q<0)return null;for(let e=g.length-1;e>=0;e--)Q+=g[e]*58,g[e]=Q&255,Q>>=8;for(;Q>0;)g.unshift(Q&255),Q>>=8}let i=new Uint8Array(I+g.length);return i.set(g,I),i}function VB(A,I){if(I&&A.slice(0,I.length)!==I)return null;let g=qQ(I?A.slice(I.length):A);if(!g||g.length<5)return null;let i=g.subarray(0,g.length-4),B=g.subarray(g.length-4),Q=nA(nA(i)).subarray(0,4);for(let e=0;e<4;e++)if(B[e]!==Q[e])return null;return i}function RQ(A){let I=VB(A,"ak_");return!!I&&I.length===32}function MQ(A,I){let g=VB(A,"sk_");return!g||g.length!==32?!1:cI(g)===I}function mQ(A,I){return/^[0-9a-fA-F]{64}$/.test(A||"")?cI(rg(A))===I:!1}function mB(A,I){let g=zg(NA,I,A);return[g.subarray(0,32),g.subarray(32)]}function aA(A){let I=mB(A,UQ),g=[44,457,0,0,0];for(let i=0;i<g.length;i++){let B=new Uint8Array(37);new DataView(B.buffer).setUint32(33,g[i]+SQ,!1),B.set(I[0],1),I=mB(B,I[1])}return I[0]}function XB(){let A=new Uint8Array(16);return crypto.getRandomValues(A),mg(A,Jg)}function LB(A){let I=SA(A),g=aA(I),i=IA.getPublicKey(g);return{address:BA(i),secretKeyHex:ng(g)}}var hA=null;try{typeof crypto<"u"&&crypto.subtle&&(hA=crypto.subtle)}catch{}var L={seed:"js",pub:"js",wasm:!1,vectorOk:!1,secret:!1},Cg=null;async function cg(A){Cg||(Cg=RB());let I=await MB({password:A,salt:"mnemonic",iterations:2048,hashLength:64,hashFunction:Cg,outputType:"binary"});return I instanceof Uint8Array?I:new Uint8Array(I)}async function zB(A){let I=await hA.importKey("raw",xB.encode(A),"PBKDF2",!1,["deriveBits"]),g=await hA.deriveBits({name:"PBKDF2",salt:HQ,iterations:2048,hash:"SHA-512"},I,512);return new Uint8Array(g)}function JQ(A){let I=A.replace(/-/g,"+").replace(/_/g,"/");for(;I.length%4;)I+="=";let g=atob(I),i=new Uint8Array(g.length);for(let B=0;B<g.length;B++)i[B]=g.charCodeAt(B);return i}async function OB(A){let I=new Uint8Array(48);I.set(NQ,0),I.set(A,16);let g=await hA.importKey("pkcs8",I,{name:"Ed25519"},!0,["sign"]),i=await hA.exportKey("jwk",g);return JQ(i.x)}async function ZB(A,I){let g=I||"auto";if(g==="wasm"&&L.wasm){let t=await cg(A);return BA(IA.getPublicKey(aA(t)))}let i=g==="js",B;if(!i&&L.seed==="native")try{B=await zB(A)}catch{L.seed="js",B=SA(A)}else B=SA(A);let Q=aA(B),e;if(!i&&L.pub==="native")try{e=await OB(Q)}catch{L.pub="js",e=IA.getPublicKey(Q)}else e=IA.getPublicKey(Q);return BA(e)}async function KQ(){L.seed="js",L.pub="js";let A=!1;try{A=LB(uA).address===bA}catch{A=!1}L.vectorOk=A;try{let I=rg(JB);L.secret=Eg(I)===KB&&cI(I)===YB}catch{L.secret=!1}(!A||!hA)&&(L.wasm=!1);try{let I=await cg(uA);BA(IA.getPublicKey(aA(I)))===bA&&(L.wasm=!0)}catch{L.wasm=!1}if(!A||!hA)return{ok:A,mode:{...L}};try{let I=await zB(uA);BA(IA.getPublicKey(aA(I)))===bA&&(L.seed="native")}catch{}try{let I=aA(SA(uA)),g=await OB(I),i=g.length===32;if(i){let B=IA.getPublicKey(I);for(let Q=0;Q<32;Q++)if(g[Q]!==B[Q]){i=!1;break}}i&&BA(g)===bA&&(L.pub="native")}catch{}return{ok:!0,mode:{...L}}}function YQ(A,I){return I==="any"?g=>g.indexOf(A)>=0:g=>g.slice(-A.length)===A}function xQ(A){let I=A.target,g=A.mode==="any"?"any":"suffix",i=A.keyMode==="secret"?"secret":"mnemonic",B=Math.max(1,Math.min(16,A.conc||4)),Q=A.engine==="js"||A.engine==="wasm"?A.engine:"auto",e=A.onProgress||function(){},t=A.onCandidate||function(){},E=YQ(I,g),C={attempts:0,found:null,stopped:!1,startedAt:Date.now()},o=0,n=0,r={t:performance.now(),n:0};function s(c){o=c;let y=(c-r.t)/1e3,a=y>0?(C.attempts-r.n)/y:0;r={t:c,n:C.attempts},e({attempts:C.attempts,speed:a,elapsed:Date.now()-C.startedAt})}function D(c,y){C.stopped=!0,C.found=Object.assign({address:c,attempts:C.attempts,elapsed:Date.now()-C.startedAt,keyMode:i},y||{}),t(c,!0)}async function p(){let c=new Uint8Array(32);for(;!C.stopped;){for(let y=0;y<32&&!C.stopped;y++){crypto.getRandomValues(c);let a=BA(IA.getPublicKey(c));C.attempts++;let h=performance.now();if(E(a)){D(a,{secretKey:Eg(c),secretHex:ng(c)});break}h-n>90&&(n=h,t(a,!1)),h-o>180&&s(h)}C.stopped||await new Promise(function(y){setTimeout(y,0)})}}async function F(){for(;!C.stopped;){let c,y;try{c=XB(),y=await ZB(c,Q)}catch{continue}C.attempts++;let a=performance.now();if(E(y)){D(y,{mnemonic:c});break}a-n>90&&(n=a,t(y,!1)),a-o>150&&s(a)}}let l=[];for(let c=0;c<B;c++)l.push(i==="secret"?p():F());let u=Promise.all(l).then(()=>C.found);return{stop(){C.stopped=!0},get attempts(){return C.attempts},get found(){return C.found},done:u}}var vB={PATH:GQ,VEC_MNEMONIC:uA,VEC_ADDRESS:bA,VEC_SECRET:KB,VEC_SECRET_ADDR:YB,VEC_SEED_HEX:JB,ALPHABET:og,selfTest:KQ,deriveSync:LB,deriveAsync:ZB,randomMnemonic:XB,createSearch:xQ,addressFromPub:BA,addressFromSeed:cI,secretKeyFromSeed:Eg,verifyAddress:RQ,verifySecret:MQ,verifyHex:mQ,bytesToHex:ng,hexToBytes:rg,debugWasm:async()=>{try{let A=await cg(uA);return"ok len="+A.length+" addr="+BA(IA.getPublicKey(aA(A)))}catch(A){return"err "+(A&&A.message||A)}},mode:L,expectedAttempts(A,I){return I==="any"?Math.pow(58,A)/51:Math.pow(58,A)}};try{globalThis.VanityCore=vB}catch{}var Rt=vB;})();
+</script>
+<script type="text/plain" id="worker-src">/* ============ worker 侧：在核心库之后拼接执行 ============ */
+(function () {
+  var core = globalThis.VanityCore;
+  var job = null;
+  var lastCand = 0;
+
+  self.onmessage = function (ev) {
+    var msg = ev.data || {};
+    if (msg.type === 'start') {
+      core.selfTest().then(function (st) {
+        self.postMessage({ type: 'ready', mode: st.mode, ok: st.ok, keyMode: msg.keyMode });
+        job = core.createSearch({
+          target: msg.target,
+          mode: msg.mode,
+          keyMode: msg.keyMode,
+          conc: msg.conc,
+          engine: msg.engine,
+          onProgress: function (p) {
+            self.postMessage({ type: 'progress', attempts: p.attempts, speed: p.speed });
+          },
+          onCandidate: function (address) {
+            var now = Date.now();
+            if (now - lastCand < 200) return;
+            lastCand = now;
+            self.postMessage({ type: 'candidate', address: address });
+          }
+        });
+        job.done.then(function (res) {
+          if (res) self.postMessage({ type: 'found', result: res });
+          else self.postMessage({ type: 'stopped', attempts: job.attempts });
+        });
+      }, function (err) {
+        self.postMessage({ type: 'fatal', message: String(err && err.message || err) });
+      });
+    } else if (msg.type === 'stop') {
+      if (job) job.stop();
+    }
+  };
+})();
+</script>
+<script>
+
+/* ============ 界面逻辑 ============ */
+(function () {
+  'use strict';
+  var core = globalThis.VanityCore;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var el = {
+    target: $('target'), inputWrap: $('inputWrap'), hint: $('targetHint'),
+    chips: $('chips'), modeSeg: $('modeSeg'), keyMode: $('keyMode'),
+    fmtRow: $('fmtRow'), keyFmt: $('keyFmt'),
+    diffText: $('diffText'), diffBars: $('diffBars'),
+    expText: $('expText'), etaEst: $('etaEst'), speedEst: $('speedEst'), threads: $('threads'),
+    cpuInfo: $('cpuInfo'), gpuInfo: $('gpuInfo'), gpuCell: $('gpuCell'), cpuCell: $('cpuCell'),
+    startBtn: $('startBtn'), pauseBtn: $('pauseBtn'), stopBtn: $('stopBtn'),
+    stage: $('stage'), statusText: $('statusText'), timerText: $('timerText'),
+    slot: $('slot'), slotWrap: $('slotWrap'), slotSub: $('slotSub'),
+    progBar: $('progBar'), progLab: $('progLab'), progPct: $('progPct'),
+    sAttempts: $('sAttempts'), sSpeed: $('sSpeed'), sEta: $('sEta'),
+    liveView: $('liveView'), resultView: $('resultView'),
+    resAddr: $('resAddr'), resMeta: $('resMeta'),
+    resMn: $('resMn'), resMnWrap: $('resMnWrap'), resKey: $('resKey'), resKeyWrap: $('resKeyWrap'),
+    resKeyLabel: $('resKeyLabel'), resHeroSub: $('resHeroSub'), keyAlt: $('keyAlt'), keyAltLab: $('keyAltLab'), copyAlt: $('copyAlt'),
+    copyAddr: $('copyAddr'), copyMn: $('copyMn'), copyKey: $('copyKey'),
+    verifyBtn: $('verifyBtn'), saveBtn: $('saveBtn'), againBtn: $('againBtn'), verifyMsg: $('verifyMsg'),
+    histList: $('histList'), histCount: $('histCount'),
+    stBody: $('stBody'), stRate: $('stRate'), stream: $('stream'),
+    infoPop: $('infoPop'), infoBtn: $('infoBtn'), infoClose: $('infoClose'), infoBody: $('infoBody'), disBtn: $('disBtn'),
+    langSw: $('langSw'), pillCheck: $('pillCheck'), pillEngine: $('pillEngine'), pillEngineTxt: $('pillEngineTxt'),
+    toast: $('toast')
+  };
+
+  var hc = Math.max(2, Math.min(16, navigator.hardwareConcurrency || 4));
+
+  /* ================= 语言 ================= */
+  var I18N = {
+    zh: {
+      'app.sub': 'æternity 靓号工坊',
+      'app.by': 'by',
+      'hero.eyebrow': 'æternity · 靓号地址工作室',
+      'hero.a': '给你的 æternity 地址',
+      'hero.b': '挑一个好记的尾号',
+      'hero.lede': '输入 888 这样的尾号，浏览器会用本机 CPU 的全部线程并行生成密钥；命中后立刻给出 ak_ 地址，以及私钥（sk_ / HEX）或 12 词助记词。全程离线计算，不联网、不上传、不写入存储。',
+      'pill.offline': '完全离线',
+      'pill.checking': '自检中',
+      'pill.ok': '算法自检通过',
+      'pill.bad': '自检异常',
+      'pill.engine': '{n} 线程',
+      'pill.info': '说明 / 记录',
+      'tip.offline': '不会发出任何网络请求',
+      'tip.engine': '并行计算的线程数',
+      'tip.check.wait': '正在用已知向量校验地址推导',
+      'tip.check.ok': '助记词与私钥两条推导链均已对照 aepp-sdk 校验通过',
+      'tip.check.bad': '自检未通过，请刷新页面',
+      'cfg.title': '密钥类型',
+      'key.secret.t': '私钥 sk_ / HEX',
+      'key.secret.d': '32 字节随机种子，可导出 sk_ 或 HEX',
+      'key.secret.b': '快 30×',
+      'key.mn.t': '助记词 12 词',
+      'key.mn.d': "BIP39 · m/44'/457'/0'/0'/0' · 兼容全部钱包",
+      'key.mn.b': '兼容优先',
+      'fmt.label': '私钥格式',
+      'target.label': '目标尾号',
+      'target.case': '区分大小写',
+      'hint.ok': 'base58 共 58 个字符（不含 0 O I l）',
+      'hint.bad': '地址不含 0 O I l，已自动忽略这些字符',
+      'chip.random': '🎲 随机',
+      'mode.suffix': '尾号匹配',
+      'mode.any': '任意位置',
+      'diff.label': '难度',
+      'diff.short': '尾号',
+      'diff.any': '任意',
+      'diff.0': '—', 'diff.1': '极易', 'diff.2': '简单', 'diff.3': '中等', 'diff.4': '困难', 'diff.5': '极难',
+      'diff.fmt': '{name} · {n} 位',
+      'stat.exp': '期望尝试',
+      'stat.eta': '预计耗时',
+      'stat.speed': '本机速度',
+      'stat.measuring': '测算中…',
+      'stat.rate': '≈ {r}',
+      'eng.threads': '线程',
+      'cpu.cores': '{n} 核',
+      'cpu.tip.mn': '助记词模式每次尝试都要做 2048 轮 PBKDF2，浏览器把这一步放在同一条线程上排队，再加线程也不会更快；线程数仍按你的设置开。',
+      'cpu.tip.sec': '私钥模式把 ed25519 点乘分给每个逻辑核心并行，{n} 条线程同时寻号。',
+      'cpu.tip.now': '当前按 {n} 线程运行。',
+      'gpu.detecting': '检测中',
+      'gpu.avail': '不参与',
+      'gpu.none': '不参与',
+      'gpu.tip': 'Ed25519 需要 256 位大整数模乘，着色器只有 32 位整数、结果还要回读，实际不如多线程 CPU，因此本工具不使用 GPU。',
+      'opt.threads': '{n} 线程',
+      'opt.rec': ' ★',
+      'btn.start': '开始寻号',
+      'btn.again': '再找一个',
+      'btn.verify': '校验地址',
+      'btn.save': '保存为文本',
+      'foot.note': '密钥由浏览器本地密码学 API 生成，全程不联网、不上传、不写入存储。',
+      'foot.short': '本地生成 · 不联网 · 不上传 · 不存储',
+      'plate.addr': '地址 · address',
+      'foot.a': '= Base58Check(Ed25519 公钥)',
+      'foot.b': '= Base58Check(32 字节种子)，可另存为 64 位 HEX',
+      'foot.c': '全程本地计算，不上传、不写入存储',
+      'foot.d': '仅供学习交流 · 非官方项目',
+      'stage.idle': '待机',
+      'stage.secret': '生成私钥种子并计算地址…',
+      'stage.mn': '生成助记词并派生地址…',
+      'stage.resume': '继续计算…',
+      'stage.paused': '已暂停',
+      'stage.stopped': '已停止',
+      'stage.found': '命中，已锁定',
+      'slot.idle': '输入想要的尾号，点「开始寻号」',
+      'slot.ready': '目标 «{t}» · 准备好就点「开始寻号」',
+      'slot.progress': '目标 «{t}» · 已匹配 <b>{k}/{n}</b>',
+      'slot.hit': '目标 <b>«{t}»</b> · {a} 次 · {when}',
+      'metrics.tries': '已尝试',
+      'metrics.speed': '速度',
+      'metrics.eta': '预计剩余',
+      'ctrl.pause': '暂停',
+      'ctrl.resume': '继续',
+      'ctrl.stop': '停止',
+      'prog.hit': '命中 · 共尝试 {a} 次',
+      'prog.run': '已尝试 {a} / 期望 {e}',
+      'prog.ok': '✓ 命中',
+      'eta.ready': '—',
+      'eta.about': '约 {d}',
+      'eta.done': '已完成',
+      'eta.paused': '已暂停',
+      'eta.over': '已超均值',
+      'stream.title': '候选流',
+      'stream.recent': '最近 {n} 条',
+      'stream.live': '运行后实时滚动',
+      'stream.s1': '① 随机生成 32 字节种子',
+      'stream.s2': '② 推导 Ed25519 公钥',
+      'stream.s3': '③ 末位比对目标尾号',
+      'stream.hit': '命中',
+      'stream.k': '{k}/{n}',
+      'res.badge': '命中',
+      'res.hero': '命中',
+      'res.heroSub': '共 {a} 次尝试 · 用时 {t}',
+      'res.copyAddr': '复制地址',
+      'res.meta': '{mode} «{x}» · {key}',
+      'key.secretSmall': '私钥',
+      'key.mnSmall': '助记词',
+      'key.sk': '私钥 · sk_',
+      'key.hex': '私钥 · HEX（32 字节种子）',
+      'key.copy': '复制私钥',
+      'key.copyAlt': '复制',
+      'key.hint': '同一份 32 字节种子：HEX 是原始字节，sk_ 是它的 Base58Check 编码，两者可互相转换。',
+      'mn.title': '助记词 · 12 词（顺序不可打乱）',
+      'mn.copy': '复制助记词',
+      'verify.ok': '✅ 校验通过：可还原该地址',
+      'verify.bad': '❌ 校验失败，请重新生成',
+      'danger': '无论是私钥还是助记词，谁拿到谁就能转走资产：请离线抄写保存，不要截图发给任何人。',
+      'info.title': '关于 Ædress',
+      'info.close': '关闭',
+      'info.hist': '本次命中',
+      'hist.n': '{n} 个',
+      'hist.none': '还没有命中的地址。',
+      'hist.copy': '复制',
+      'hist.view': '查看',
+      'info.p1': '<b>助记词 → 地址</b>：BIP39 12 词 → PBKDF2-HMAC-SHA512（2048 轮）得 64 字节种子 → SLIP-0010 全硬化路径 <span class="mono">m/44\'/457\'/0\'/0\'/0\'</span> 得到 Ed25519 私钥；地址 = <span class="mono">ak_ + Base58(公钥 ‖ sha256d(公钥)[0:4])</span>，与官方 aepp-sdk 逐字符一致。',
+      'info.p2': '<b>私钥 → 地址</b>：32 字节随机种子本身就是私钥，<span class="mono">sk_ = Base58Check(seed)</span>；HEX 就是这 32 字节的小写十六进制。两者可以互相转换，速度完全相同。',
+      'info.p3': '<b>为什么私钥模式快这么多</b>：私钥模式只做一次椭圆曲线点乘，单核每秒上万次；助记词模式每次尝试都要跑 2048 轮 PBKDF2，慢 30 倍以上，换来的是任何 æternity 钱包都能导入。',
+      'info.p4': '<b>隐私</b>：本页没有任何网络请求、没有统计、不写 localStorage / IndexedDB，断网、双击本地文件即可使用。作者 <b>@aeternityfox</b>。',
+      'info.p5': '<b>免责声明</b>：本项目仅用于密码学与前端技术的<b>学习、研究与交流</b>，不构成钱包服务、托管服务、投资建议或任何形式的担保。请勿用于洗钱、诈骗、规避监管等任何违法用途。工具按「现状」提供，因使用、误用、设备被入侵或密钥泄露造成的资产损失，作者不承担任何责任；请在充分理解私钥与助记词机制后再使用。<br><b>非官方</b>：本项目与 æternity 基金会无隶属、赞助或授权关系，页内标识为作者自绘字标（衬线体字母 Æ + 品牌渐变），不使用其官方 logo；「æternity」仅用于说明兼容性。',
+      'toast.addr': '地址已复制',
+      'toast.mn': '助记词已复制',
+      'toast.sk': 'sk_ 私钥已复制',
+      'toast.hex': 'HEX 私钥已复制',
+      'toast.saved': '已保存为文本',
+      'toast.copyFail': '复制失败，请手动选择',
+      'toast.workerBad': '私钥模式自检异常，建议刷新',
+      'dur.sub': '不到 1 秒',
+      'dur.s': '{n} 秒',
+      'dur.m': '{n} 分钟',
+      'dur.h': '{n} 小时',
+      'dur.d': '{n} 天',
+      'secs': '{n} 秒',
+      'file.title': 'æternity 靓号账户',
+      'file.addr': '地址',
+      'file.sk': '私钥(sk_)',
+      'file.hex': '私钥(HEX)',
+      'file.mn': '助记词',
+      'file.path': "派生路径",
+      'file.cond': '条件',
+      'file.cost': '耗时',
+      'file.gen': '生成',
+      'file.warn': '谁拿到这串内容谁就能转走资产，请离线保存。',
+      'file.by': '由 Ædress 生成'
+    },
+    en: {
+      'app.sub': 'æternity vanity address studio',
+      'app.by': 'by',
+      'hero.eyebrow': 'æternity · vanity address studio',
+      'hero.a': 'Pick a memorable ending',
+      'hero.b': 'for your æternity address',
+      'hero.lede': 'Type a suffix like 888 and every CPU thread starts generating keys in parallel. On a hit you get the ak_ address plus a private key (sk_ / HEX) or a 12-word mnemonic — all computed locally, never uploaded or stored.',
+      'pill.offline': 'Fully offline',
+      'pill.checking': 'Self-testing',
+      'pill.ok': 'Self-test passed',
+      'pill.bad': 'Self-test failed',
+      'pill.engine': '{n} threads',
+      'pill.info': 'About / log',
+      'tip.offline': 'Sends no network requests at all',
+      'tip.engine': 'Number of parallel worker threads',
+      'tip.check.wait': 'Verifying the derivation against known vectors',
+      'tip.check.ok': 'Both mnemonic and private-key derivations match aepp-sdk',
+      'tip.check.bad': 'Self-test failed — please reload',
+      'cfg.title': 'Key type',
+      'key.secret.t': 'Private key sk_ / HEX',
+      'key.secret.d': '32 random bytes, exportable as sk_ or HEX',
+      'key.secret.b': '30× faster',
+      'key.mn.t': '12-word mnemonic',
+      'key.mn.d': "BIP39 · m/44'/457'/0'/0'/0' · works in every wallet",
+      'key.mn.b': 'Portable',
+      'fmt.label': 'Key format',
+      'target.label': 'Target suffix',
+      'target.case': 'case-sensitive',
+      'hint.ok': 'Base58 has 58 characters (no 0 O I l)',
+      'hint.bad': 'Addresses never contain 0 O I l — those were ignored',
+      'chip.random': '🎲 Random',
+      'mode.suffix': 'Suffix',
+      'mode.any': 'Anywhere',
+      'diff.label': 'Difficulty',
+      'diff.short': 'suffix',
+      'diff.any': 'anywhere',
+      'diff.0': '—', 'diff.1': 'trivial', 'diff.2': 'easy', 'diff.3': 'medium', 'diff.4': 'hard', 'diff.5': 'insane',
+      'diff.fmt': '{name} · {n} chars',
+      'stat.exp': 'Expected tries',
+      'stat.eta': 'Est. time',
+      'stat.speed': 'Local speed',
+      'stat.measuring': 'measuring…',
+      'stat.rate': '≈ {r}',
+      'eng.threads': 'threads',
+      'cpu.cores': '{n} cores',
+      'cpu.tip.mn': 'Mnemonic mode runs 2048 PBKDF2 rounds per attempt, serialised per thread — extra threads will not help. Workers still follow your setting.',
+      'cpu.tip.sec': 'Private-key mode spreads ed25519 scalar multiplication across every logical core: {n} workers in parallel.',
+      'cpu.tip.now': 'Currently running {n} threads.',
+      'gpu.detecting': 'detecting',
+      'gpu.avail': 'off',
+      'gpu.none': 'unused',
+      'gpu.tip': 'Ed25519 needs 256-bit modular multiplication; shaders only have 32-bit integers and results must be read back, so multi-threaded CPU wins. GPU is not used.',
+      'opt.threads': '{n} threads',
+      'opt.rec': ' ★',
+      'btn.start': 'Start searching',
+      'btn.again': 'Find another',
+      'btn.verify': 'Verify',
+      'btn.save': 'Save as .txt',
+      'foot.note': 'Keys are generated locally by the browser crypto API — no network, no upload, no storage.',
+      'foot.short': 'Local only · no network · no upload · no storage',
+      'plate.addr': 'address',
+      'foot.a': '= Base58Check(Ed25519 pubkey)',
+      'foot.b': '= Base58Check(32-byte seed), exportable as 64-char HEX',
+      'foot.c': 'computed locally — no upload, no storage',
+      'foot.d': 'for learning only · unofficial project',
+      'stage.idle': 'Idle',
+      'stage.secret': 'Creating a seed and deriving the address…',
+      'stage.mn': 'Creating a mnemonic and deriving the address…',
+      'stage.resume': 'Resuming…',
+      'stage.paused': 'Paused',
+      'stage.stopped': 'Stopped',
+      'stage.found': 'Match found — locked',
+      'slot.idle': 'Type the suffix you want, then hit Start',
+      'slot.ready': 'Target «{t}» · ready when you are',
+      'slot.progress': 'Target «{t}» · matched <b>{k}/{n}</b>',
+      'slot.hit': 'Target <b>«{t}»</b> · {a} tries · {when}',
+      'metrics.tries': 'Tries',
+      'metrics.speed': 'Speed',
+      'metrics.eta': 'ETA',
+      'ctrl.pause': 'Pause',
+      'ctrl.resume': 'Resume',
+      'ctrl.stop': 'Stop',
+      'prog.hit': 'Found · {a} tries',
+      'prog.run': '{a} tried / {e} expected',
+      'prog.ok': '✓ found',
+      'eta.ready': '—',
+      'eta.about': '~{d}',
+      'eta.done': 'done',
+      'eta.paused': 'paused',
+      'eta.over': 'past average',
+      'stream.title': 'Candidates',
+      'stream.recent': 'last {n}',
+      'stream.live': 'live while running',
+      'stream.s1': '① 32 random bytes',
+      'stream.s2': '② Ed25519 public key',
+      'stream.s3': '③ compare the tail',
+      'stream.hit': 'HIT',
+      'stream.k': '{k}/{n}',
+      'res.badge': 'match',
+      'res.hero': 'Match found',
+      'res.heroSub': '{a} tries · {t}',
+      'res.copyAddr': 'Copy address',
+      'res.meta': '{mode} «{x}» · {key}',
+      'key.secretSmall': 'private key',
+      'key.mnSmall': 'mnemonic',
+      'key.sk': 'Private key · sk_',
+      'key.hex': 'Private key · HEX (32-byte seed)',
+      'key.copy': 'Copy key',
+      'key.copyAlt': 'Copy',
+      'key.hint': 'Same 32-byte seed: HEX is the raw bytes, sk_ is its Base58Check form. They convert into each other.',
+      'mn.title': 'Mnemonic · 12 words (keep the order)',
+      'mn.copy': 'Copy phrase',
+      'verify.ok': '✅ Verified — it recovers this address',
+      'verify.bad': '❌ Verification failed — generate again',
+      'danger': 'Whoever holds this key or phrase owns the funds: write it down offline and never send a screenshot to anyone.',
+      'info.title': 'About Ædress',
+      'info.close': 'Close',
+      'info.hist': 'This session',
+      'hist.n': '{n}',
+      'hist.none': 'No matches yet.',
+      'hist.copy': 'Copy',
+      'hist.view': 'View',
+      'info.p1': '<b>Mnemonic → address</b>: BIP39 12 words → PBKDF2-HMAC-SHA512 (2048 rounds) → 64-byte seed → SLIP-0010 hardened path <span class="mono">m/44\'/457\'/0\'/0\'/0\'</span> → Ed25519 key; address = <span class="mono">ak_ + Base58(pubkey ‖ sha256d(pubkey)[0:4])</span>, character-for-character identical to aepp-sdk.',
+      'info.p2': '<b>Private key → address</b>: the 32 random bytes are the key, <span class="mono">sk_ = Base58Check(seed)</span>; HEX is just those bytes. Both formats convert into each other at identical speed.',
+      'info.p3': '<b>Why private-key mode is so much faster</b>: one scalar multiplication per attempt (tens of thousands per core per second). Mnemonic mode adds 2048 PBKDF2 rounds — 30×+ slower, in exchange for importing into any æternity wallet.',
+      'info.p4': '<b>Privacy</b>: no network requests, no analytics, no localStorage / IndexedDB. Works offline, straight from a double-clicked file. Made by <b>@aeternityfox</b>.',
+      'info.p5': '<b>Disclaimer</b>: this project is provided for <b>learning, research and discussion</b> of cryptography and front-end engineering only. It is not a wallet service, a custody service, investment advice, or any kind of warranty. Do not use it for money laundering, fraud, sanctions evasion or any other illegal purpose. The tool is provided “as is”; the author accepts no liability for any loss of funds caused by use, misuse, a compromised device or a leaked key.<br><b>Not affiliated</b> — this project has no affiliation with, sponsorship from or endorsement by the æternity Foundation. The identity here is a plain wordmark (the Latin letter Æ in a serif face, filled with the project’s own gradient), not their logo; “æternity” is used only to describe compatibility.',
+      'toast.addr': 'Address copied',
+      'toast.mn': 'Mnemonic copied',
+      'toast.sk': 'sk_ key copied',
+      'toast.hex': 'HEX key copied',
+      'toast.saved': 'Saved as text file',
+      'toast.copyFail': 'Copy failed — select it manually',
+      'toast.workerBad': 'Private-key self-test failed — reload the page',
+      'dur.sub': 'under 1s',
+      'dur.s': '{n}s',
+      'dur.m': '{n} min',
+      'dur.h': '{n} h',
+      'dur.d': '{n} d',
+      'secs': '{n}s',
+      'file.title': 'æternity vanity account',
+      'file.addr': 'Address',
+      'file.sk': 'Private key (sk_)',
+      'file.hex': 'Private key (HEX)',
+      'file.mn': 'Mnemonic',
+      'file.path': 'Derivation path',
+      'file.cond': 'Condition',
+      'file.cost': 'Work',
+      'file.gen': 'Generated',
+      'file.warn': 'Anyone holding this content owns the funds. Keep it offline.',
+      'file.by': 'Generated by Ædress — github.com/aeternityfox'
+    }
+  };
+
+  var L = 'zh';
+  function T(k, o) {
+    var d = I18N[L] || I18N.zh;
+    var s = d[k];
+    if (s === undefined) s = I18N.zh[k];
+    if (s === undefined) s = k;
+    if (o) for (var p in o) s = s.split('{' + p + '}').join(o[p]);
+    return s;
+  }
+
+  var S = {
+    keyMode: 'mnemonic',
+    keyFmt: 'sk',
+    target: '',
+    mode: 'suffix',
+    expected: 0,
+    speed: 0,
+    threads: Math.min(hc, 12),
+    conc: 0,
+    running: false, paused: false, found: null,
+    results: [], stats: [], workers: [], inlineJobs: [],
+    baseAttempts: 0, elapsedBase: 0, startedAt: 0,
+    lastCand: '', watchdog: 0,
+    cands: [], candVer: 0,
+    lang: 'zh'
+  };
+  globalThis.__vanity = S;
+
+  /* ---------- 格式化 ---------- */
+  function fmtInt(n) { return (n || 0).toLocaleString('en-US'); }
+  function fmtRate(v) {
+    if (!v || v < 1) return '—';
+    if (v >= 1000) return (v / 1000).toFixed(v >= 10000 ? 0 : 1) + 'k/s';
+    return Math.round(v) + '/s';
+  }
+  function fmtDur(ms) {
+    var s = Math.max(0, Math.round(ms / 1000));
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
+    var p = function (v) { return v < 10 ? '0' + v : '' + v; };
+    return h > 0 ? h + ':' + p(m) + ':' + p(ss) : p(m) + ':' + p(ss);
+  }
+  function fmtShort(ms) {
+    var s = ms / 1000;
+    if (s < 1) return T('dur.sub');
+    if (s < 60) return T('dur.s', { n: Math.round(s) });
+    if (s < 3600) return T('dur.m', { n: Math.round(s / 60) });
+    if (s < 86400) return T('dur.h', { n: (s / 3600).toFixed(1) });
+    return T('dur.d', { n: (s / 86400).toFixed(1) });
+  }
+
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.toast.classList.remove('show'); }, 1900);
+  }
+
+  /* ---------- 目标输入 ---------- */
+  var B58 = core.ALPHABET;
+  function cleanTarget() {
+    return el.target.value.replace(/[^0-9A-Za-z]/g, '').replace(/[0OIl]/g, '');
+  }
+  function expectFor(n) {
+    if (!n) return 0;
+    return S.mode === 'any' ? Math.pow(58, n) / 51 : Math.pow(58, n);
+  }
+  function diffRank(n) {
+    if (!n) return 0;
+    return Math.min(5, Math.max(1, n));
+  }
+  function diffLabel(n) {
+    if (!n) return '—';
+    return T('diff.fmt', { name: T('diff.' + diffRank(n)), n: n });
+  }
+
+  function readTarget() {
+    var raw = el.target.value;
+    var v = cleanTarget();
+    el.target.value = v;
+    var bad = raw.replace(/[0OIl]/g, '') !== raw;
+    el.hint.className = 'hint' + (bad ? ' bad' : '');
+    el.hint.textContent = bad ? T('hint.bad') : T('hint.ok');
+
+    S.target = v;
+    S.expected = expectFor(v.length);
+    el.expText.textContent = v ? '≈ ' + fmtInt(Math.round(S.expected)) : '—';
+    el.diffText.textContent = diffLabel(v.length);
+    var r = diffRank(v.length);
+    var bars = el.diffBars.children;
+    for (var i = 0; i < bars.length; i++) bars[i].className = i < r ? 'on' : '';
+    el.startBtn.disabled = !v || S.running;
+    updateEta();
+    if (!S.running) idleSub();
+  }
+
+  function idleSub() {
+    if (S.found) return;
+    el.slotSub.innerHTML = S.target
+      ? T('slot.ready', { t: S.target })
+      : T('slot.idle');
+  }
+
+  /* ---------- 速度测算 ---------- */
+  var measuring = false, remeasureTimer = 0;
+  function measureLater() {
+    clearTimeout(remeasureTimer);
+    remeasureTimer = setTimeout(function () { if (!S.running) measureSpeed(); }, 1200);
+  }
+  function paintSpeed() {
+    if (measuring) { el.speedEst.textContent = T('stat.measuring'); return; }
+    el.speedEst.textContent = S.speed ? T('stat.rate', { r: fmtRate(S.speed) }) : '—';
+  }
+  async function measureSpeed() {
+    if (measuring) return;
+    measuring = true;
+    paintSpeed();
+    try {
+      var per, n, i, t0, rep, best;
+      if (S.keyMode === 'secret') {
+        var seed = new Uint8Array(32);
+        for (i = 0; i < 40; i++) { crypto.getRandomValues(seed); core.addressFromSeed(seed); }  /* 预热 JIT 与预计算表 */
+        best = 1e9;
+        for (rep = 0; rep < 3; rep++) {
+          t0 = performance.now();
+          for (i = 0; i < 120; i++) { crypto.getRandomValues(seed); core.addressFromSeed(seed); }
+          best = Math.min(best, performance.now() - t0);
+        }
+        per = 120 / (best / 1000);
+        /* 单核速率 × 线程数，再乘并发损耗系数（打满 12 核时约 0.33，留少量余量） */
+        S.speed = per * S.threads * (S.threads >= hc ? 0.25 : 0.42);
+      } else {
+        for (i = 0; i < 8; i++) await core.deriveAsync(core.randomMnemonic(), 'auto');   /* 预热 WebCrypto */
+        best = 1e9;
+        for (rep = 0; rep < 3; rep++) {
+          t0 = performance.now();
+          for (i = 0; i < 10; i++) await core.deriveAsync(core.randomMnemonic(), 'auto');
+          best = Math.min(best, performance.now() - t0);
+        }
+        per = 10 / (best / 1000);
+        S.speed = per * 0.85;             /* 多 worker 可在浏览器密码学线程池并行，但仍受调度损耗，取保守系数 */
+      }
+    } catch (e) {
+      S.speed = 0;
+    }
+    measuring = false;
+    paintSpeed();
+    updateEta();
+  }
+  function paintEngine() {
+    el.cpuInfo.textContent = T('cpu.cores', { n: hc });
+    el.cpuCell.title = (S.keyMode === 'mnemonic' ? T('cpu.tip.mn') : T('cpu.tip.sec', { n: S.threads }))
+      + '\n' + T('cpu.tip.now', { n: S.threads });
+  }
+
+  function updateEta() {
+    if (!S.expected || !S.speed) { el.etaEst.textContent = T('eta.ready'); return; }
+    el.etaEst.textContent = T('eta.about', { d: fmtShort((S.expected / S.speed) * 1000) });
+  }
+
+  /* ---------- 舞台 ---------- */
+  function setStage(state) {
+    el.stage.classList.toggle('run', state === 'run');
+    el.stage.classList.toggle('found', state === 'found');
+  }
+
+  var curStatus = 'stage.idle';
+  function setStatus(k) { curStatus = k; el.statusText.textContent = T(k); }
+  var pauseKey = 'ctrl.pause';
+  function setPauseLabel(k) { pauseKey = k; el.pauseBtn.textContent = T(k); }
+
+  var slotSpans = null, spinTimer = 0;
+  function startSpin() {
+    if (spinTimer) return;
+    spinTimer = setInterval(function () {
+      if (!slotSpans || !slotSpans.length) return;
+      var k = Math.min(Math.max(S.target.length, 2) + 2, 8);
+      for (var i = slotSpans.length - 1; i >= Math.max(0, slotSpans.length - k); i--) {
+        var sp = slotSpans[i];
+        if (sp.className === 'hit') continue;
+        sp.textContent = B58[(Math.random() * 58) | 0];
+      }
+    }, 58);
+  }
+  function stopSpin() { if (spinTimer) { clearInterval(spinTimer); spinTimer = 0; } }
+
+  function matchedTail(address) {
+    var t = S.target, k = 0;
+    for (var i = 1; i <= t.length; i++) {
+      if (address[address.length - i] === t[t.length - i]) k = i; else break;
+    }
+    return k;
+  }
+
+  /* ---------- 候选流 ---------- */
+  var stRows = [], stIdle = null;
+  function buildStream() {
+    if (!el.stBody) return;
+    el.stBody.textContent = '';
+    stRows = [];
+    stIdle = document.createElement('div');
+    stIdle.className = 'st-idle';
+    el.stBody.appendChild(stIdle);
+    for (var i = 0; i < 9; i++) {
+      var row = document.createElement('div');
+      row.className = 'st-row';
+      var ad = document.createElement('span');
+      ad.className = 'ad mono';
+      var rc = document.createElement('span');
+      rc.className = 'rc';
+      row.appendChild(ad); row.appendChild(rc);
+      el.stBody.appendChild(row);
+      stRows.push({ row: row, ad: ad, rc: rc });
+    }
+  }
+
+  function shortAddr(c) {
+    var a = c.addr, k = Math.min(c.k || 0, a.length);
+    var frag = document.createDocumentFragment();
+    var head = document.createElement('span');
+    head.textContent = a.slice(0, 9) + '…';
+    frag.appendChild(head);
+    var tail = a.slice(-9);
+    var cut = tail.length - Math.min(k, tail.length);
+    if (cut > 0) {
+      var pre = document.createElement('span');
+      pre.textContent = tail.slice(0, cut);
+      frag.appendChild(pre);
+    }
+    if (k > 0) {
+      var hi = document.createElement('span');
+      hi.className = 'hit';
+      hi.textContent = a.slice(-k);
+      frag.appendChild(hi);
+    }
+    return frag;
+  }
+
+  function paintStream() {
+    if (!stRows.length) return;
+    var idle = !S.cands.length;
+    if (stIdle) {
+      stIdle.hidden = !idle;
+      if (idle) {
+        stIdle.innerHTML = [[T('stream.s1'), '32B'], [T('stream.s2'), 'Ed25519'], [T('stream.s3'), 'base58']]
+          .map(function (p) { return '<div>' + p[0] + ' <b>' + p[1] + '</b></div>'; }).join('');
+      }
+    }
+    for (var i = 0; i < stRows.length; i++) {
+      var c = S.cands[i], r = stRows[i];
+      r.row.hidden = idle;
+      if (!c) {
+        r.ad.textContent = '';
+        r.rc.textContent = '';
+        r.row.className = 'st-row';
+        continue;
+      }
+      r.ad.textContent = '';
+      r.ad.appendChild(shortAddr(c));
+      r.rc.textContent = c.found ? T('stream.hit') : (c.k ? T('stream.k', { k: c.k, n: S.target.length }) : '');
+      r.row.className = 'st-row' + (c.found ? ' lock' : (c.k ? ' on' : ''));
+    }
+    if (el.stRate) el.stRate.textContent = S.cands.length ? T('stream.recent', { n: S.cands.length }) : T('stream.live');
+  }
+
+  function paintSlot(address, state) {
+    if (!address) {
+      el.slot.textContent = '';
+      var a = document.createElement('span'); a.textContent = 'ak_';
+      var b = document.createElement('span'); b.textContent = new Array(52).join('?');
+      el.slot.appendChild(a); el.slot.appendChild(b);
+      slotSpans = null;
+      return;
+    }
+    var t = S.target || '';
+    var hitFrom = address.length, hitTo = address.length;
+
+    if (state === 'found') {
+      if (S.mode === 'any') {
+        hitFrom = address.indexOf(t);
+        if (hitFrom < 0) hitFrom = address.length;
+        hitTo = hitFrom + t.length;
+      } else {
+        hitFrom = address.length - t.length;
+      }
+    } else {
+      var k = matchedTail(address);
+      if (S.mode === 'any') {
+        var pos = t ? address.indexOf(t) : -1;
+        if (pos >= 0) { hitFrom = pos; hitTo = pos + t.length; }
+        else { hitFrom = address.length - k; }
+      } else {
+        hitFrom = address.length - k;
+      }
+    }
+
+    var frag = document.createDocumentFragment();
+    slotSpans = [];
+    for (var j = 0; j < address.length; j++) {
+      var sp = document.createElement('span');
+      sp.textContent = address[j];
+      if (j >= hitFrom && j < hitTo) sp.className = state === 'found' ? 'lock' : 'hit';
+      slotSpans.push(sp);
+      frag.appendChild(sp);
+    }
+    el.slot.textContent = '';
+    el.slot.appendChild(frag);
+
+    if (state === 'candidate' || state === 'found') {
+      var kk = state === 'found' ? (S.target || '').length : matchedTail(address);
+      if (!S.cands.length || S.cands[0].addr !== address) {
+        S.cands.unshift({ addr: address, k: kk, found: state === 'found' });
+        if (S.cands.length > 9) S.cands.pop();
+        S.candVer++;
+      }
+    }
+  }
+
+  function paintSub(address, state) {
+    if (!S.target) { el.slotSub.textContent = ''; return; }
+    if (state === 'found') {
+      var r = S.results[0];
+      var secs = (r ? r.elapsed : 0) / 1000;
+      var when = secs < 9.95 ? T('secs', { n: secs.toFixed(1) }) : fmtDur((r ? r.elapsed : 0));
+      el.slotSub.innerHTML = T('slot.hit', { t: S.target, a: fmtInt((r ? r.attempts : 0)), when: when });
+      return;
+    }
+    var k = address ? matchedTail(address) : 0;
+    el.slotSub.innerHTML = T('slot.progress', { t: S.target, k: k, n: S.target.length });
+  }
+
+  /* ---------- 引擎 ---------- */
+  var _workerUrl = null;
+  function workerUrl() {
+    if (_workerUrl) return _workerUrl;
+    var coreSrc = $('vanity-core').textContent;
+    var workerSrc = $('worker-src').textContent;
+    var blob = new Blob([coreSrc, '\n;\n', workerSrc], { type: 'application/javascript' });
+    _workerUrl = URL.createObjectURL(blob);
+    return _workerUrl;
+  }
+
+  function totals() {
+    var a = 0, sp = 0;
+    for (var i = 0; i < S.stats.length; i++) { a += S.stats[i].attempts || 0; sp += S.stats[i].speed || 0; }
+    return { attempts: a, speed: sp };
+  }
+
+  function bindWorker(w, idx) {
+    w.onmessage = function (ev) {
+      var m = ev.data || {};
+      if (m.type === 'ready') {
+        if (m.keyMode === 'secret' && m.mode && m.mode.secret === false) toast(T('toast.workerBad'));
+      } else if (m.type === 'progress') {
+        S.stats[idx].attempts = m.attempts;
+        S.stats[idx].speed = m.speed;
+      } else if (m.type === 'candidate') {
+        if (!S.running || S.found) return;
+        S.lastCand = m.address;
+        paintSlot(m.address, 'candidate');
+        paintSub(m.address, 'candidate');
+      } else if (m.type === 'found') {
+        onFound(m.result);
+      } else if (m.type === 'fatal') {
+        S.stats[idx].dead = true;
+      }
+    };
+    w.onerror = function () { S.stats[idx].dead = true; };
+  }
+
+  function launchInline(n) {
+    S.stats = [{ attempts: 0, speed: 0 }];
+    var counts = [], speeds = [];
+    for (var z = 0; z < n; z++) { counts[z] = 0; speeds[z] = 0; }
+    function report() {
+      var a = 0, sp = 0;
+      for (var i = 0; i < n; i++) { a += counts[i]; sp += speeds[i]; }
+      S.stats[0].attempts = a;
+      S.stats[0].speed = sp;
+    }
+    for (var k = 0; k < n; k++) {
+      (function (idx) {
+        var job = core.createSearch({
+          target: S.target, mode: S.mode, keyMode: S.keyMode, conc: 1,
+          onProgress: function (p) { counts[idx] = p.attempts; speeds[idx] = p.speed; report(); },
+          onCandidate: function (address) {
+            if (!S.running || S.found) return;
+            paintSlot(address, 'candidate');
+            paintSub(address, 'candidate');
+          }
+        });
+        S.inlineJobs.push(job);
+        job.done.then(function (res) { if (res && S.running && !S.found) onFound(res); });
+      })(k);
+    }
+  }
+
+  function stopWorkers() {
+    clearTimeout(S.watchdog);
+    for (var i = 0; i < S.workers.length; i++) {
+      try { S.workers[i].postMessage({ type: 'stop' }); S.workers[i].terminate(); } catch (e) {}
+    }
+    S.workers = [];
+    for (var j = 0; j < S.inlineJobs.length; j++) { try { S.inlineJobs[j].stop(); } catch (e) {} }
+    S.inlineJobs = [];
+    S.stats = [];
+  }
+
+  function freeze() {
+    var t = totals();
+    S.baseAttempts += t.attempts;
+    S.elapsedBase += S.startedAt ? Date.now() - S.startedAt : 0;
+    S.startedAt = 0;
+    S.running = false;
+    stopWorkers();
+  }
+
+  function launch() {
+    var n = S.threads;
+    S.stats = []; S.workers = []; S.inlineJobs = [];
+    var url = null;
+    try { url = workerUrl(); } catch (e) { url = null; }
+    var created = 0;
+    if (url) {
+      for (var i = 0; i < n; i++) {
+        try {
+          var w = new Worker(url);
+          S.stats[i] = { attempts: 0, speed: 0 };
+          bindWorker(w, i);
+          w.postMessage({
+            type: 'start', target: S.target, mode: S.mode, keyMode: S.keyMode,
+            conc: S.conc || (S.keyMode === 'secret' ? 4 : 2), engine: 'auto'
+          });
+          S.workers.push(w);
+          created++;
+        } catch (e) {
+          S.stats[i] = { attempts: 0, speed: 0, dead: true };
+        }
+      }
+    }
+    if (!created) { launchInline(n); return; }
+    S.watchdog = setTimeout(function () {
+      if (S.running && !S.found && totals().attempts === 0) {
+        stopWorkers();
+        launchInline(n);
+      }
+    }, 4000);
+  }
+
+  function start() {
+    if (S.running) return;
+    var v = cleanTarget();
+    if (!v) { el.inputWrap.classList.add('invalid'); el.target.focus(); return; }
+    el.inputWrap.classList.remove('invalid');
+
+    S.target = v;
+    S.expected = expectFor(v.length);
+    S.baseAttempts = 0;
+    S.elapsedBase = 0;
+    S.startedAt = Date.now();
+    S.found = null;
+    S.lastCand = '';
+    S.cands = [];
+    S.candVer++;
+    S.running = true;
+    S.paused = false;
+
+    hideResult();
+    setStatus(S.keyMode === 'secret' ? 'stage.secret' : 'stage.mn');
+    setPauseLabel('ctrl.pause');
+    el.pauseBtn.disabled = false;
+    el.stopBtn.disabled = false;
+    el.startBtn.disabled = true;
+    lockInputs(true);
+    setStage('run');
+    paintSlot('', 'idle');
+    paintSub('', 'idle');
+    startSpin();
+    launch();
+  }
+
+  function lockInputs(lock) {
+    el.target.disabled = lock;
+    el.threads.disabled = lock;
+    var groups = [el.keyMode, el.modeSeg, el.chips];
+    for (var g = 0; g < groups.length; g++) {
+      var bs = groups[g].querySelectorAll('button');
+      for (var i = 0; i < bs.length; i++) bs[i].disabled = lock;
+    }
+  }
+
+  function onFound(res) {
+    if (!S.running) return;
+    freeze();
+    S.found = res;
+    var rec = {
+      address: res.address, secretKey: res.secretKey, secretHex: res.secretHex, mnemonic: res.mnemonic,
+      keyMode: res.keyMode || S.keyMode,
+      attempts: S.baseAttempts, elapsed: S.elapsedBase,
+      target: S.target, mode: S.mode
+    };
+    S.results.unshift(rec);
+    stopSpin();
+    setStage('found');
+    setStatus('stage.found');
+    el.pauseBtn.disabled = true;
+    el.stopBtn.disabled = true;
+    paintSlot(res.address, 'found');
+    paintSub(res.address, 'found');
+    renderResult(rec);
+    renderHistory();
+    lockInputs(false);
+    el.startBtn.disabled = false;
+    celebrate();
+  }
+
+  function stopAll() {
+    if (!S.running) return;
+    freeze();
+    S.paused = false;
+    stopSpin();
+    setStage('idle');
+    setStatus('stage.stopped');
+    setPauseLabel('ctrl.pause');
+    el.pauseBtn.disabled = true;
+    el.stopBtn.disabled = true;
+    lockInputs(false);
+    el.startBtn.disabled = !S.target;
+  }
+
+  /* ---------- 结果 ---------- */
+  function spanAddr(address, from, to) {
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < address.length; i++) {
+      var sp = document.createElement('span');
+      sp.textContent = address[i];
+      if (i >= from && i < to) sp.className = 'hit';
+      frag.appendChild(sp);
+    }
+    return frag;
+  }
+
+  function paintKey(r) {
+    var sk = r.secretKey || '', hex = r.secretHex || '';
+    var isHex = S.keyFmt === 'hex';
+    el.resKey.textContent = isHex ? hex : sk;
+    el.resKeyLabel.textContent = T(isHex ? 'key.hex' : 'key.sk');
+    el.keyAltLab.textContent = isHex ? 'sk_' : 'HEX';
+    el.keyAlt.textContent = isHex ? sk : hex;
+  }
+
+  function renderResult(r) {
+    el.liveView.hidden = true;
+    el.resultView.hidden = false;
+    var from = r.mode === 'any' ? r.address.indexOf(r.target) : r.address.length - r.target.length;
+    if (from < 0) from = r.address.length;
+    var to = r.mode === 'any' ? from + r.target.length : r.address.length;
+    el.resAddr.textContent = '';
+    el.resAddr.appendChild(spanAddr(r.address, from, to));
+
+    el.resHeroSub.textContent = T('res.heroSub', { a: fmtInt(r.attempts), t: fmtDur(r.elapsed) });
+    el.resMeta.textContent = T('res.meta', {
+      a: fmtInt(r.attempts), t: fmtDur(r.elapsed),
+      mode: T(r.mode === 'any' ? 'mode.any' : 'diff.short'), x: r.target,
+      key: T(r.keyMode === 'secret' ? 'key.secretSmall' : 'key.mnSmall')
+    });
+
+    if (r.keyMode === 'secret') {
+      el.resMnWrap.hidden = true;
+      el.resKeyWrap.hidden = false;
+      paintKey(r);
+    } else {
+      el.resMnWrap.hidden = false;
+      el.resKeyWrap.hidden = true;
+      el.resMn.textContent = '';
+      (r.mnemonic || '').split(' ').forEach(function (word, i) {
+        var li = document.createElement('li');
+        li.style.animationDelay = (i * 26) + 'ms';
+        var em = document.createElement('em');
+        em.textContent = String(i + 1).padStart(2, '0');
+        var tx = document.createElement('span');
+        tx.textContent = word;
+        li.appendChild(em); li.appendChild(tx);
+        el.resMn.appendChild(li);
+      });
+    }
+
+    el.verifyMsg.textContent = '';
+    el.verifyMsg.className = 'verify-msg';
+    el.copyAddr.classList.remove('done');
+    el.copyMn.classList.remove('done');
+    el.copyKey.classList.remove('done');
+    el.copyAlt.classList.remove('done');
+  }
+
+  function hideResult() {
+    el.resultView.hidden = true;
+    el.liveView.hidden = false;
+  }
+
+  function renderHistory() {
+    el.histCount.textContent = T('hist.n', { n: S.results.length });
+    el.histList.textContent = '';
+    if (!S.results.length) {
+      var none = document.createElement('div');
+      none.className = 'hist-none';
+      none.textContent = T('hist.none');
+      el.histList.appendChild(none);
+      return;
+    }
+    S.results.forEach(function (r, i) {
+      var row = document.createElement('div');
+      row.className = 'hist-row';
+      var idx = document.createElement('span');
+      idx.className = 'idx';
+      idx.textContent = String(i + 1).padStart(2, '0');
+      var code = document.createElement('code');
+      code.className = 'mono';
+      var from = r.mode === 'any' ? r.address.indexOf(r.target) : r.address.length - r.target.length;
+      if (from < 0) from = r.address.length;
+      var to = r.mode === 'any' ? from + r.target.length : r.address.length;
+      code.appendChild(spanAddr(r.address, from, to));
+
+      var b1 = document.createElement('button');
+      b1.className = 'icon-btn';
+      b1.textContent = T('hist.copy');
+      b1.onclick = function () { copyText(r.address, T('toast.addr')); };
+
+      var b2 = document.createElement('button');
+      b2.className = 'icon-btn';
+      b2.textContent = T('hist.view');
+      b2.onclick = function () { renderResult(r); };
+
+      row.appendChild(idx); row.appendChild(code); row.appendChild(b1); row.appendChild(b2);
+      el.histList.appendChild(row);
+    });
+  }
+
+  /* ---------- 复制 / 校验 / 保存 ---------- */
+  function copyText(text, tip) {
+    var done = function () { toast(tip); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
+    } else fallback(text, done);
+  }
+  function fallback(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { toast(T('toast.copyFail')); }
+    document.body.removeChild(ta);
+  }
+
+  function current() { return S.results[0] || null; }
+
+  function verify() {
+    var r = current();
+    if (!r) return;
+    var ok = false;
+    try {
+      if (r.keyMode === 'secret') ok = core.verifySecret(r.secretKey, r.address) && core.verifyHex(r.secretHex, r.address);
+      else ok = core.deriveSync(r.mnemonic).address === r.address;
+    } catch (e) { ok = false; }
+    el.verifyMsg.className = 'verify-msg' + (ok ? '' : ' bad');
+    el.verifyMsg.textContent = T(ok ? 'verify.ok' : 'verify.bad');
+  }
+
+  function saveText() {
+    var r = current();
+    if (!r) return;
+    var lines = [
+      'Ædress — ' + T('file.title'),
+      T('file.addr') + ': ' + r.address
+    ];
+    if (r.keyMode === 'secret') {
+      lines.push(T('file.sk') + ': ' + (r.secretKey || ''));
+      lines.push(T('file.hex') + ': ' + (r.secretHex || ''));
+    } else {
+      lines.push(T('file.mn') + ': ' + r.mnemonic);
+      lines.push(T('file.path') + ": m/44'/457'/0'/0'/0'");
+    }
+    lines.push(T('file.cond') + ': ' + T(r.mode === 'any' ? 'mode.any' : 'diff.short') + ' «' + r.target + '»');
+    lines.push(T('file.cost') + ': ' + fmtInt(r.attempts) + ' / ' + fmtDur(r.elapsed));
+    lines.push(T('file.gen') + ': ' + new Date().toLocaleString(L === 'zh' ? 'zh-CN' : 'en-US') + ' · ' + T('file.by'));
+    lines.push('');
+    lines.push(T('file.warn'));
+    var blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'aeternity-ak-' + r.address.slice(3, 11) + '.txt';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); if (a.parentNode) a.parentNode.removeChild(a); }, 800);
+    toast(T('toast.saved'));
+  }
+
+  /* ---------- 庆祝动画（独立全屏画布，不受舞台布局影响） ---------- */
+  function celebrate() {
+    el.stage.classList.add('flash');
+    setTimeout(function () { el.stage.classList.remove('flash'); }, 950);
+    var cv = document.createElement('canvas');
+    cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:70';
+    document.body.appendChild(cv);
+    var ctx = cv.getContext('2d');
+    var w = cv.width = Math.round(window.innerWidth), h = cv.height = Math.round(window.innerHeight);
+    var rect = el.resultView.getBoundingClientRect();
+    var cx = rect.left + rect.width / 2, cy = rect.top + rect.height * 0.34;
+    var ps = [];
+    for (var i = 0; i < 110; i++) {
+      var a = Math.random() * Math.PI * 2, sp = 1.8 + Math.random() * 5.2;
+      ps.push({
+        x: cx + (Math.random() - 0.5) * rect.width * 0.4, y: cy + (Math.random() - 0.5) * 40,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.2,
+        life: 1, r: 1 + Math.random() * 2.6,
+        c: Math.random() < 0.5 ? '53,216,154' : (Math.random() < 0.5 ? '234,59,98' : '255,255,255')
+      });
+    }
+    var t0 = performance.now();
+    function frame(now) {
+      var dt = Math.min(32, now - t0) / 16.7;
+      t0 = now;
+      ctx.clearRect(0, 0, w, h);
+      var alive = false;
+      for (var i = 0; i < ps.length; i++) {
+        var p = ps[i];
+        if (p.life <= 0) continue;
+        alive = true;
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        p.vy += 0.055 * dt; p.vx *= 0.986; p.vy *= 0.986;
+        p.life -= 0.011 * dt;
+        ctx.beginPath();
+        ctx.fillStyle = 'rgba(' + p.c + ',' + Math.max(0, p.life).toFixed(3) + ')';
+        ctx.arc(p.x, p.y, p.r, 0, 6.2832);
+        ctx.fill();
+      }
+      if (alive) requestAnimationFrame(frame);
+      else { ctx.clearRect(0, 0, w, h); if (cv.parentNode) cv.parentNode.removeChild(cv); }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- 渲染循环 ---------- */
+  function render() {
+    var t = totals();
+    var elapsed = S.elapsedBase + (S.running && S.startedAt ? Date.now() - S.startedAt : 0);
+    var att = S.baseAttempts + t.attempts;
+    el.timerText.textContent = fmtDur(elapsed);
+    el.sAttempts.textContent = fmtInt(att);
+
+    if (S.running) el.sSpeed.textContent = fmtRate(t.speed);
+    else if (att > 0 && elapsed > 150) el.sSpeed.textContent = fmtRate((att / elapsed) * 1000);
+    else el.sSpeed.textContent = '—';
+
+    var pct = S.found ? 100 : (S.expected ? (att / S.expected) * 100 : 0);
+    el.progBar.classList.toggle('ok', !!S.found);
+    el.progBar.style.width = Math.min(100, pct) + '%';
+    el.progLab.textContent = S.found
+      ? T('prog.hit', { a: fmtInt(att) })
+      : T('prog.run', { a: fmtInt(att), e: fmtInt(Math.round(S.expected || 0)) });
+    el.progPct.textContent = S.found ? T('prog.ok') : (pct >= 1 ? Math.round(pct) + '%' : pct.toFixed(1) + '%');
+
+    if (S.found) el.sEta.textContent = T('eta.done');
+    else if (S.paused) el.sEta.textContent = T('eta.paused');
+    else if (S.running && t.speed > 0 && S.expected) {
+      var remain = S.expected - att;
+      el.sEta.textContent = remain > 0 ? T('stat.rate', { r: fmtDur((remain / t.speed) * 1000) }) : T('eta.over');
+    } else el.sEta.textContent = T('eta.ready');
+
+    if (render._ver !== S.candVer) { render._ver = S.candVer; paintStream(); }
+  }
+  setInterval(render, 130);
+
+  /* ---------- 语言切换 ---------- */
+  var checkState = 'wait', gpuState = 'detecting';
+  function paintCheck() {
+    el.pillCheck.className = 'net' + (checkState === 'ok' ? '' : (checkState === 'wait' ? ' wait' : ' bad'));
+    el.pillCheck.innerHTML = '<i class="dot"></i><b>' + T('pill.' + checkState) + '</b>';
+    el.pillCheck.title = T('tip.check.' + checkState);
+  }
+  function paintPill() {
+    el.pillEngineTxt.textContent = T('pill.engine', { n: S.threads });
+    el.pillEngine.title = T('tip.engine');
+  }
+  function paintGpu() {
+    el.gpuInfo.textContent = T(gpuState === 'avail' ? 'gpu.avail' : 'gpu.none');
+    el.gpuCell.title = T('gpu.tip');
+  }
+  function buildThreadOptions() {
+    var opts = [];
+    for (var i = 1; i <= hc; i++) {
+      opts.push('<option value="' + i + '"' + (i === S.threads ? ' selected' : '') + '>' +
+        T('opt.threads', { n: i }) + (i === S.threads ? T('opt.rec') : '') + '</option>');
+    }
+    el.threads.innerHTML = opts.join('');
+  }
+  function buildInfo() {
+    el.infoBody.innerHTML = ['info.p1', 'info.p2', 'info.p3', 'info.p4', 'info.p5']
+      .map(function (k) { return '<p>' + T(k) + '</p>'; }).join('');
+  }
+  function applyLang(lang) {
+    L = lang === 'en' ? 'en' : 'zh';
+    S.lang = L;
+    document.documentElement.lang = L === 'zh' ? 'zh-CN' : 'en';
+    var btns = el.langSw.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].dataset.lang === L);
+
+    var nodes = document.querySelectorAll('[data-i18n]');
+    for (var n = 0; n < nodes.length; n++) {
+      var node = nodes[n], k = node.getAttribute('data-i18n');
+      if (node.hasAttribute('data-i18n-ph')) node.placeholder = T(k);
+      else node.textContent = T(k);
+    }
+    /* 静态块的 title */
+    var off = el.pillCheck.parentNode.querySelector('.net');
+    if (off) off.title = T('tip.offline');
+
+    buildThreadOptions();
+    paintPill();
+    paintCheck();
+    paintGpu();
+    paintEngine();
+    buildInfo();
+    setStatus(curStatus);
+    setPauseLabel(pauseKey);
+    paintSpeed();
+    readTarget();
+    renderHistory();
+    paintStream();
+    updateEta();
+    if (S.found && current()) renderResult(current());
+    render._ver = -1;
+  }
+
+  /* ---------- 绑定 ---------- */
+  function init() {
+    L = (function () {
+      var m = /[?&]lang=(zh|en)/.exec(location.search);
+      if (m) return m[1];
+      return 'zh';
+    })();
+
+    buildThreadOptions();
+    paintPill();
+    paintEngine();
+    paintGpu();
+    paintCheck();
+
+    el.langSw.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      applyLang(b.dataset.lang);
+    });
+
+    el.threads.addEventListener('change', function () {
+      S.threads = Number(el.threads.value) || 1;
+      paintPill();
+      paintEngine();
+      buildThreadOptions();
+      measureSpeed();
+      measureLater();
+    });
+
+    el.target.addEventListener('input', readTarget);
+    el.target.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !S.running) start(); });
+
+    el.chips.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b || S.running) return;
+      var v = b.dataset.v;
+      if (!v) {
+        var n = Math.max(2, Math.min(4, cleanTarget().length || 3));
+        var pool = 'abcdefghijkmnpqrstuvwxyz23456789';
+        var buf = new Uint8Array(n);
+        crypto.getRandomValues(buf);
+        v = '';
+        for (var i = 0; i < n; i++) v += pool[buf[i] % pool.length];
+      }
+      el.target.value = v;
+      readTarget();
+    });
+
+    el.modeSeg.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b || S.running) return;
+      S.mode = b.dataset.mode;
+      var all = el.modeSeg.querySelectorAll('button');
+      for (var i = 0; i < all.length; i++) all[i].classList.toggle('on', all[i] === b);
+      readTarget();
+    });
+
+    el.keyMode.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b || S.running) return;
+      S.keyMode = b.dataset.key === 'secret' ? 'secret' : 'mnemonic';
+      var all = el.keyMode.querySelectorAll('button');
+      for (var i = 0; i < all.length; i++) all[i].classList.toggle('on', all[i] === b);
+      paintEngine();
+      measureSpeed();
+      measureLater();
+    });
+
+
+    el.startBtn.addEventListener('click', start);
+    el.stopBtn.addEventListener('click', stopAll);
+    el.pauseBtn.addEventListener('click', function () {
+      if (S.running) {
+        freeze();
+        S.paused = true;
+        stopSpin();
+        setStage('idle');
+        setStatus('stage.paused');
+        setPauseLabel('ctrl.resume');
+        el.pauseBtn.disabled = false;
+        el.stopBtn.disabled = false;
+        lockInputs(false);
+        el.startBtn.disabled = false;
+      } else if (S.paused) {
+        S.paused = false;
+        S.startedAt = Date.now();
+        S.running = true;
+        startSpin();
+        setStage('run');
+        setStatus('stage.resume');
+        setPauseLabel('ctrl.pause');
+        lockInputs(true);
+        el.startBtn.disabled = true;
+        launch();
+      }
+    });
+
+    el.copyAddr.addEventListener('click', function () {
+      var r = current(); if (!r) return;
+      copyText(r.address, T('toast.addr'));
+      el.copyAddr.classList.add('done');
+      setTimeout(function () { el.copyAddr.classList.remove('done'); }, 1400);
+    });
+    el.copyMn.addEventListener('click', function () {
+      var r = current(); if (!r) return;
+      copyText(r.mnemonic, T('toast.mn'));
+      el.copyMn.classList.add('done');
+      setTimeout(function () { el.copyMn.classList.remove('done'); }, 1400);
+    });
+    el.copyKey.addEventListener('click', function () {
+      var r = current(); if (!r) return;
+      copyText(el.resKey.textContent, T(S.keyFmt === 'hex' ? 'toast.hex' : 'toast.sk'));
+      el.copyKey.classList.add('done');
+      setTimeout(function () { el.copyKey.classList.remove('done'); }, 1400);
+    });
+    el.copyAlt.addEventListener('click', function () {
+      copyText(el.keyAlt.textContent, T(S.keyFmt === 'hex' ? 'toast.sk' : 'toast.hex'));
+      el.copyAlt.classList.add('done');
+      setTimeout(function () { el.copyAlt.classList.remove('done'); }, 1400);
+    });
+    el.verifyBtn.addEventListener('click', verify);
+    el.saveBtn.addEventListener('click', saveText);
+    el.againBtn.addEventListener('click', function () { start(); });
+
+    /* 说明 / 记录 弹层 */
+    var toggleInfo = function (open) { el.infoPop.hidden = !open; };
+    el.infoBtn.addEventListener('click', function (e) { e.stopPropagation(); toggleInfo(el.infoPop.hidden); });
+    if (el.disBtn) el.disBtn.addEventListener('click', function (e) { e.stopPropagation(); toggleInfo(true); });
+    el.infoClose.addEventListener('click', function () { toggleInfo(false); });
+    el.infoPop.addEventListener('click', function (e) { e.stopPropagation(); });
+    document.addEventListener('click', function () { if (!el.infoPop.hidden) toggleInfo(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !el.infoPop.hidden) toggleInfo(false); });
+
+    buildStream();
+    applyLang(L);
+    measureSpeed();
+    measureLater();
+
+    core.selfTest().then(function (st) {
+      var ok = st.ok && st.mode.secret !== false;
+      checkState = ok ? 'ok' : 'bad';
+      paintCheck();
+    }, function () {
+      checkState = 'bad';
+      paintCheck();
+    });
+
+    gpuState = navigator.gpu ? 'avail' : 'none';
+    paintGpu();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+
+
+</script>
+</body>
+</html>

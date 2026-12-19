@@ -1,0 +1,28 @@
+{
+  "name": "aedress",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ædress — offline æternity vanity address studio (single-file HTML, no network, no storage)",
+  "author": "aeternityfox",
+  "license": "MIT",
+  "homepage": "https://aeternityfox.github.io/aedress/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aeternityfox/aedress.git"
+  },
+  "bugs": {
+    "url": "https://github.com/aeternityfox/aedress/issues"
+  },
+  "keywords": ["aeternity", "vanity-address", "ed25519", "bip39", "offline", "single-file"],
+  "scripts": {
+    "build": "node build.mjs index.html",
+    "serve": "npx --yes serve ."
+  },
+  "devDependencies": {
+    "@noble/curves": "^2.5.1",
+    "@noble/hashes": "^2.5.1",
+    "@scure/bip39": "^2.5.0",
+    "esbuild": "^0.28.2"
+  }
+}
